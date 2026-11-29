@@ -1,5 +1,9 @@
 # OpenTernary Experiment Log
 
+> 2026-09-30 update: The [saved 28/205 candidate](../runs/gemma4-bos-saved28-20260930-001/FINAL_REPORT.ja.md) fails the corrected BOS new-dev PPL and composite gates. Its v4/v5 passes below are historical BOS-free results. The maintained log is [../EXPERIMENT_LOG.md](../EXPERIMENT_LOG.md).
+
+> Historical experiment-log copy. The maintained log is [../EXPERIMENT_LOG.md](../EXPERIMENT_LOG.md). Its 2026-09-27 [follow-up record](research/gemma4-catq-followup-20260927.md) covers shared-K/V canaries, matched teacher-completion calibration, joint order seeds43/44, targetless reconstruction and old v4/v5 regressions. All four additional all-205 candidates fail the dev quality gate. The strongest historically accepted saved partial was 28/205 under BOS-free v4/v5; the previous Cayley campaign and new final-test seal are preserved. Entries below remain records of earlier experiments.
+
 ---
 
 # Experiment: Phase 1 — BF16 Smoke Inference Baseline v1 (2-run reproducibility)

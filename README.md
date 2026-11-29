@@ -6,10 +6,24 @@
 
 The project begins with **Gemma 4 E2B** as the first research target and focuses on building a reproducible quantization pipeline before attempting a GUI or large-model scaling.
 
+**Qwen3 ternary campaign (closed 2026-10-22):** The [IQ3_M-baseline experiment](docs/research/qwen3-iq3-ternary.md) ended within its original budget with `NOT_ACCEPTED_DEV`. The preselected 0.6B seed42 file meets the old small diagnostic target (299.657 MiB, JA PPL 28.649); independent IQ3_M quality and repeated-seed acceptance remain unmet. The 1.7B run stopped at 100 updates. Claude and other agents should start with the [handoff guide](docs/research/qwen3-iq3-ternary-handoff.ja.md) before planning further work.
+
+**Small-model research (2026-10-20):** A separate [Qwen3-0.6B mixed-GGUF timing pilot](docs/research/qwen3-06b-gguf-pilot.md) compares IQ1_M, IQ2_M, TQ1_0 and IQ3_M with three single-tensor mixtures. It stops before budgeted search; this does not establish quality acceptance or change the Gemma research results below.
+
 > [!WARNING]
 > OpenTernary is a research project. Early outputs may be slow, inaccurate, incompatible with common runtimes, or significantly worse than the original model.
 
 Product planning: [CLI Product Roadmap](CLI_ROADMAP.md) covers CLI reliability, backend integration, artifacts, export, and automation. Model-quality research remains tracked in [Research Roadmap](ROADMAP.md) and the [P0–P7 acceptance plan](docs/plans/p0-p7-research-acceptance.md).
+
+**Q4_K_M single-site screen (2026-09-30):** Starting from the saved GGUF Q4_K_M, a [ten-site hard G128 ternary screen](runs/gemma4-q4-ternary-site-screen-20260930-001/FINAL_REPORT.ja.md) found one new-dev passing text-path candidate: `blk.4.attn_v.weight` alone. Its BOS full-document English/Japanese PPL is **26.705/43.733** and instruction accuracy **29/64**, versus Q4_K_M **26.867/44.540** and **28/64**. It also passes the same-backend GGUF BF16 gate; an independent process reproduced both PPL JSONs and all 64 responses. The other 540 GGUF tensors are byte-identical to Q4_K_M. The selected tensor is stored as F16 reconstructed ternary values for evaluation, so this is neither packed ternary inference nor all-205 acceptance. The ordinary token embedding failed an early English screen; final test remains sealed.
+
+**Saved 28-target BOS retest (2026-09-30):** The [saved 28/205 candidate](runs/gemma4-bos-saved28-20260930-001/FINAL_REPORT.ja.md) was rebuilt from all verified hard artifacts and scored on the same full-document BOS new-dev IDs as a fresh HF BF16 control. English/Japanese PPL is **29.92/51.50** versus BF16 **26.72/43.80**, a **11.98%/17.60%** increase. New-dev instruction accuracy is **31/64** versus BF16 **26/64**, with zero collapse, but the PPL and composite gates fail on both fresh-process runs. The earlier 28-target v4/v5 passes remain historical BOS-free results; the new final test remains sealed.
+
+**PPL protocol correction (2026-09-27):** The earlier HF raw-text PPL omitted Gemma 4's BOS; the old llama.cpp strided PPL also reset context across chunks without supplying BOS to most chunks. A new [full-document BOS comparison](runs/gemma4-bos-matched-20260927-001/full_document_v3/FINAL_REPORT.ja.md) measured matched new-dev texts and target tokens: BF16 HF English/Japanese PPL **26.72/43.80**, BF16 GGUF **26.66/43.57**, Q4_K_M GGUF **26.87/44.54**, the all-205 parent hard candidate **2319.83/3123.71**, and R1-U hard candidate **2256.89/2288.36**. Q4_K_M's Japanese PPL rises **2.2186%**, above the 2% limit, and its composite is negative; both all-205 hard candidates fail badly. Earlier PPL values and apparent ternary PPL improvements are specific to the historical BOS-free protocol. At the time of this comparison, the partial v4/v5 candidates had not yet been re-evaluated; the saved 28-target result is reported above.
+
+**Research status recorded on 2026-09-27:** The strongest saved candidate passing the historical matched-BF16 v4/v5 gates still covers **28/205 canonical projections**. The [no-rotation follow-up](docs/research/gemma4-catq-followup-20260927.md) trained four additional all-205 hard candidates: original versus teacher-generated contexts at **24,576 input tokens each**, and joint adjustment with order seeds **43/44 at 1,024 hard updates each**. All four fail the historical dev gate. The context arms score **5/64** instructions; both order-seed arms score **3/64**, against BF16 **26/64**. The generated-context arm has zero collapse but worse English/Japanese PPL than its control under that protocol. Fresh BF16 replay matches the previous PPL aggregation and all 64 response hashes. The [parent pilot](docs/research/gemma4-catq-no-rotation-20260926.md) also remains `FAIL_QUALITY`; old v4/v5 regressions confirm its instruction failure on both splits.
+
+The previous Cayley campaign remains separately stopped at update 1216 with `BLOCKED_RUNTIME_EQUIVALENCE`; the new recipe does not repair or resume that checkpoint. The new final test remains sealed. Research code and data include untracked local files, so Git HEAD alone cannot reconstruct these campaigns. See the [research roadmap](ROADMAP.md) and [Japanese current-state guide](docs/OPEN_TERNARY_GUIDE.ja.md). All-205 quality acceptance, final-test acceptance, independently initialized full-pipeline training seeds, and native packed inference remain unachieved. The order-seed comparison starts from one shared seed42 window initialization.
 
 **初めて読む方・AI向け:** プロジェクトの仕組み、用語、Gemma 4 E2B研究の到達点と未達条件を一冊にまとめた[日本語の現状説明書](docs/OPEN_TERNARY_GUIDE.ja.md)から読むと、以下の進捗記録を追いやすくなります。
 
@@ -360,7 +374,7 @@ A later GUI can make these workflows accessible without hiding the underlying ex
 
 ## Status
 
-The CLI product status is recorded separately in [CLI_IMPLEMENTATION_STATUS.md](docs/CLI_IMPLEMENTATION_STATUS.md). The research milestones below are historical evidence; the new CLI integrations have not yet been tested with real models.
+The CLI product status is recorded separately in [CLI_IMPLEMENTATION_STATUS.md](docs/CLI_IMPLEMENTATION_STATUS.md). The research milestones below are historical evidence. Current real-model CLI validation and its limits are in that matrix. All-205 quality remains unaccepted. No-rotation runtime replay passed its recorded checks; the previous Cayley runtime remains blocked.
 
 **Phase 3 — Model-Level Ternarization (bounded sharded fake-quant): CLOSED (2026-08-21)**
 
@@ -372,7 +386,7 @@ The CLI product status is recorded separately in [CLI_IMPLEMENTATION_STATUS.md](
 
 Current focus:
 
-> Phase 4 — Calibration / reconstruction (learnable scales) — `inspect→quantize→benchmark→compare` pipeline now stable
+> Determine the next bounded experiment for instruction-quality failure in the all-205 no-rotation hard candidates. The teacher-context and order-seed follow-up is complete with `FAIL_QUALITY`. Preserve the fixed gates, sealed final test and separately stopped Cayley campaign. The `inspect→quantize→benchmark→compare` CLI pipeline has separate acceptance criteria.
 
 ---
 
