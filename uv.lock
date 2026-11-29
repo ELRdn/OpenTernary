@@ -1942,7 +1942,7 @@ requires-dist = [
     { name = "torchao", marker = "extra == 'torchao'", specifier = "==0.18.0" },
     { name = "torchvision", marker = "extra == 'ml'", specifier = ">=0.28.0" },
     { name = "transformers", marker = "extra == 'ml'", specifier = ">=5.6.2,<6" },
-    { name = "typer", specifier = ">=0.12" },
+    { name = "typer", specifier = ">=0.12,<0.28" },
 ]
 provides-extras = ["ml", "calibration", "torchao", "diffusion"]
 
