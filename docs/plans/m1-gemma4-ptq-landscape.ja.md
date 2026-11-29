@@ -1,0 +1,105 @@
+# M1 計画案：Gemma 4 E2B の PTQ 地形図（bytes × 品質）
+
+作成: 2026-11-29 DSH（Scarlet）。状態: **提案（未承認）**。上位計画は [roadmap-2026-12-same-size-ptq.ja.md](roadmap-2026-12-same-size-ptq.ja.md)。
+
+## 1. 目的
+
+三値候補が超えるべき「同じbytesで最良のPTQ」の線を、Gemma 4 E2B で実測する。
+
+あわせて、以後のすべての候補を同じ方法で同じ図に載せられる測定パイプラインを固定する。M1では学習を行わない。
+
+## 2. 前提として確認した事実（2026-11-29）
+
+| 項目 | 値 |
+| --- | --- |
+| ソース | `google/gemma-4-E2B-it-qat-q4_0-unquantized@6befbaca`。BF16 GGUF は 9,273,528,416 B、Q4_K_M は 3,416,120,416 B |
+| パラメータ | 4.63B。うち `per_layer_token_embd` が 2.35B、205投影が 1.84B（Q4_K_M で約 1.10 GB） |
+| llama.cpp | 固定 commit `c9064dde`（Gemma 4 対応）。`--tensor-type` / `--tensor-type-file` によるテンソル単位の型指定、`--token-embedding-type` に対応 |
+| CPU速度（既存実測） | Ryzen 9 7900X、Q4_K_M で pp128 約 308 t/s、tg64 約 19 t/s |
+| 現行 new-dev | BOS付き全文、EN/JA 各32文書、各約4.9k token。BF16 GGUF 26.66/43.57、Q4_K_M 26.87/44.54 |
+| ディスク空き | E: 212 GB、D: 31 GB、C: 32 GB。M1 の作業は E: に限定する |
+
+## 3. 作る図
+
+| 図 | 内容 | 参考画像との対応 |
+| --- | --- | --- |
+| G1 | PPL悪化率（%、対数軸）× bpw。EN/JA別、imatrix の有無別 | 1枚目 |
+| G2 | 日本語タスクの平均スコア（エラーバー付き）× 量子化方式 | 2枚目 |
+| G3 | imatrix の校正データ別スコア | 3枚目（任意。M1b） |
+| G4 | 異常応答（非日本語の応答・無限反復）の件数 | 4枚目 |
+| G5 | 速度（tg/pp t/s）× ファイルサイズ。CPU と Vulkan | 5枚目 |
+| **G6** | **全語彙KL × bytes。比較Bの全体ラダーと、比較Aの「205投影だけ変えた」ラダーを重ねる** | OpenTernary独自。三値候補を載せる本命の図 |
+
+## 4. 対象（arm）
+
+### 4.1 比較B：ファイル全体のラダー
+
+IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ2_M, Q2_K_S, Q2_K, IQ3_XXS, IQ3_XS, IQ3_S, IQ3_M, Q3_K_S, Q3_K_M, Q3_K_L, IQ4_XS, IQ4_NL, Q4_0, Q4_K_S, Q4_K_M, Q5_K_S, Q5_K_M, Q6_K, Q8_0, TQ1_0, TQ2_0。基準は BF16。
+
+- imatrix ありは、imatrix が効く型（IQ系、Q2〜Q4_K）について作る。
+- imatrix の入力は train 分割のみとする。dev / 生成評価 / final test は使わない。
+
+### 4.2 比較A：205投影だけを変えるラダー
+
+- 205投影（attn q/k/v/o、mlp gate/up/down）だけを IQ1_S/IQ1_M/IQ2_XXS/IQ2_XS/IQ2_S/IQ2_M/IQ3_XXS/IQ3_S/IQ3_M/Q4_K、素朴な TQ1_0/TQ2_0 にする。
+- それ以外のテンソルは Q4_K_M と byte 一致させ、tensor ごとの hash で照合する。
+- 概算サイズ（Q4_K_M 以外の部分 約 2.32 GB ＋ 投影部分）:
+  - IQ3_M 約 3.16 GB
+  - TQ2_0 約 2.79 GB
+  - TQ1_0 約 2.71 GB
+- 三値手法の勝負所は、**TQ1_0〜TQ2_0 のbytesで IQ2_XXS〜IQ2_M に勝てるか**。上限の目安は IQ3 系。
+
+## 5. 指標
+
+1. **PPL:** 既存のBOS付き全文 scorer で測る。BF16 と Q4_K_M の既存値を再現できなければ停止する。
+2. **KL:** BF16 に対する全語彙KL（T=1）。mean / p99 / top-1一致率を、PPL と同じ予測位置で測る。BF16 の logits は1回だけ保存する（llama.cpp 形式の uint16 で、約 0.5 MB/token）。
+3. **日本語タスク（G2/G4）:** 次の2案のいずれか（§8 判断2）。
+   - 案a: 公開の日本語指示タスク100問を、LLM-judge で1〜5点に採点する。
+   - 案b: 既存の64問の正答判定（無料）。
+   - 非日本語の応答と無限反復は、規則ベースで数える。
+4. **速度:** llama-bench の pp512/tg128。CPU は12スレッド、Vulkan は 9070 XT。ほかのジョブと並列にしない。
+5. **サイズ:** ファイル bytes を主指標にし、peak RSS も併記する。
+
+## 6. 手順
+
+| 段 | 内容 | 完了・停止条件 |
+| --- | --- | --- |
+| P0 準備 | 新run `E:\OpenTernary\runs\gemma4-ptq-landscape-001`。llama.cpp `c9064dde` を CPU と Vulkan の別出力先にビルド。`PREREGISTRATION.json`（arm・指標・KL定義・CI・同点処理）を固定 | ビルドとhashが揃うこと |
+| P1 測定器 | BF16/Q4_K_M の既存PPLを再現。KL自己比較が0になることを確認。BF16 logits を保存 | 不一致なら停止 |
+| P2 比較B | 量子化 → 測定 → hash記録 → 削除、の順に1 armずつ実行 | 全armのRESULT。欠測は理由を記録 |
+| P3 比較A | テンソル指定ファイルで同じ流れを実行。Q4_K_M部分のbyte一致を照合 | 不一致のarmは無効にする |
+| P4 生成評価 | 代表12 arm（BF16, Q8_0, Q6_K, Q4_K_M, Q4_0, IQ4_XS, IQ3_M, IQ3_XXS, IQ2_M, IQ2_XXS, TQ2_0, 比較A-IQ2_M）× 3回 | 生成ログとスコア |
+| P5 速度 | 全armを CPU と Vulkan で測る | — |
+| P6 図と報告 | G1〜G6、パレート表、三値が超えるべき線（bytes別の最良PTQ） | `REPORT.ja.md` |
+
+## 7. コストとディスク
+
+| 項目 | 見積もり | 備考 |
+| --- | --- | --- |
+| ディスク（ピーク） | 約 40〜60 GB | BF16 9.3 GB ＋ 作業中の2〜3 arm ＋ BF16 logits（約 5 GB。dev を拡大すると約 26 GB）。全armを残すと約 70〜100 GB になるため、測定後に削除する。Q4_K_M、IQ3_M、IQ2_M、TQ2_0 とパレート上のarmだけ残す。E: の空き 212 GB に収まる |
+| CPU時間 | 半日〜1日 | 量子化は1 armあたり数分。PPL+KL は約1万tokenで1 armあたり1〜2分 |
+| GPU時間 | 約 3〜8 時間 | 12 arm × 3回 × 100問の生成を Vulkan で行う。CPU で生成すると約19 t/s なので数日かかる |
+| LLM-judge（案aのみ） | 約 3,600 回の採点。概算で数千円規模 | Claude API を使う場合。単価は実行時に確認する。案bなら0円 |
+| 人手 | 判断と図の確認で合計1〜2時間 | — |
+
+## 8. 決定事項（2026-11-29 ご主人承認）
+
+| # | 判断 | 決定 |
+| --- | --- | --- |
+| 1 | ソースモデル | **QAT unquantized** を使う。Q4_0 系が有利に出る点を図に注記する |
+| 2 | 日本語タスク評価 | まず案b（無料）で G4 と簡易 G2 を作る。G2 の本番は案a で代表12 arm だけ行う |
+| 3 | PPL dev の拡大 | 承認済み。各言語128文書程度の新 dev を作る。train/imatrix/final test と重複しないことを確認する |
+| 4 | GPU 実行 | **最優先**。CPU より GPU を優先して速度を取る。Vulkan と HIP（ROCm 7.1 SDK 導入済み）の両方をビルドし、速い方を主経路にする。CPU は比較用に速度だけ測る |
+| 5 | imatrix 校正データ | 主: [eaddario/imatrix-calibration](https://huggingface.co/datasets/eaddario/imatrix-calibration)（MIT、ja を含む18言語、fineweb/fineweb-2 由来）。G3 用の比較として、プロジェクトの train 分割と、多言語版と英日版の違いを別 arm にする。使用前に、dev・生成評価との n-gram 重複を検査する |
+
+### 実測（2026-11-29、P1 前半）
+
+- llama.cpp `c9064dde` を HIP と Vulkan の両方でビルドした。出力先は `E:\OpenTernary\tools\llama-c9064dde-{hip,vulkan}`。
+- **主経路は Vulkan に決定。** `GGML_VK_VISIBLE_DEVICES=0` で iGPU を除外し、ngl=99 で実行する。
+  - Q4_K_M: pp512 6,394 / tg128 231 t/s
+  - BF16: pp512 5,277 / tg128 107 t/s
+  - 2回実行して PPL が完全一致した
+- 量子化 GGUF の PPL は、バックエンドによって最大約1%変わる。Q4_K_M 英語の悪化は、WSL CPU で +0.80%、Vulkan で −0.14%。
+  - そのため、すべての arm と BF16 基準を Vulkan で測り直し、既存の CPU 値とは混ぜない。
+  - 詳細は `E:\OpenTernary\runs\gemma4-ptq-landscape-001\p1-parity-v3\SUMMARY.ja.md`。
+- 1 arm の PPL 採点は約20秒。§7 の CPU/GPU 時間の見積もりは大幅に短くなる（ラダー全体の PPL で1時間未満の見込み）。
