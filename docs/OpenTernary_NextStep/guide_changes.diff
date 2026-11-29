@@ -1,0 +1,11 @@
+--- guide_previous
++++ guide_latest
+@@ -188,6 +188,8 @@
+ これらは205件のhard code・FP32 scale・回転だけを保存し、別プロセスで再構成した**短期候補**の結果である。rank 8の8更新がscale-onlyよりPPLをわずかに改善しても、品質合格には遠い。長いrank 8 pilotは**更新1216・191,498 non-pad token**でcheckpoint停止し、`lambda≈0.73`、hard-only更新0回。このcheckpointをhard候補として評価していない。rank 16と学習seed 43/44も未実施。
+ 
+ 停止理由は`BLOCKED_RUNTIME_EQUIVALENCE`。更新1089～1128の再計算ではデータID・cursor・token数・`lambda`が一致したが、KL最大差0.1003、CE最大差0.1212、勾配norm最大差0.2763だった。固定した回転後重み・初期符号・scaleは全205件で別プロセス一致し、BF16の勾配付きforwardも一致する。最初の差はlayer 0の`q_proj`出力。切り出したFP32回転をFP64にすると局所演算は安定したが、**全モデルの別プロセス1更新はなお2種類の結果**になった。FP64方式を解決策として採用したわけではない。詳細は[数値同一性監査](../runs/gemma4-global-t3-20260926-001/runtime_equivalence_audit.json)。通常の全モデルforward・backward・1更新が固定recipeで再現するまでpilotを再開せず、候補選択もfinal_test開封も行わない。
++
++後続の読取専用診断では、同一checkpoint・入力・optimizer・RNGから元recipeを2別プロセスで再生し、layer 0 `q_proj`のFP32固定重み回転と入力回転が最初に異なると特定した。hard再構成重みとscaleは一致したが、BF16実効重み297要素、`q_proj`出力426要素が異なった。先の「全205回転基底一致」は独立したbasis probeの結果であり、全モデルtrain経路で毎回一致する意味ではなかった。FP64回転診断の5回はforwardが一致した一方、うち1回で勾配と更新後パラメータが異なった。**再開同一性ゲートは引き続き不合格**。詳細は[診断報告](../runs/gemma4-global-t3-diagnosis-20260926-001/DIAGNOSIS_REPORT.ja.md)。
+ 
+ ## 7. 速度・容量について、今言えること
+ 

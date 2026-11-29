@@ -1,0 +1,62 @@
+{
+  "scope": "arithmetic from supplied reports; not a live resource measurement",
+  "source": "FINAL_REPORT.ja(2).md, report dated 2026-09-27",
+  "old_budget": {
+    "input_tokens_per_arm": 65536,
+    "projected_response_loss_positions": 1340,
+    "response_density": 0.02044677734375,
+    "minimum_density_required_for_8192": 0.125,
+    "response_density_multiplier_needed": 6.113432835820896,
+    "extrapolated_input_for_8192_same_density": 400649.9343283582,
+    "generated_train_tokens_per_example": 6.69140625,
+    "remaining_conservative_seconds": 1196.5019999999931,
+    "remaining_training_seconds_from_mean_rates": {
+      "R0-F": 3312.6600000000003,
+      "R0-U": 3856.71,
+      "R1-F": 3024.45,
+      "R1-U": 3432.0000000000005
+    },
+    "remaining_old_four_arm_optimization_seconds": 13625.82
+  },
+  "proposed_pair_advisory": {
+    "authorization": "NOT_GRANTED_BY_THIS_FILE",
+    "assumption": "one update per repair example with its paired replay; confirm against local scheduler",
+    "repair_examples_per_arm": 512,
+    "optimization_seconds_at_smoke_mean": 16952.32,
+    "forecast_seconds_20pct_training_margin_plus_1h_reserve": 23942.784,
+    "illustrative_new_phase_cap_seconds": 36000,
+    "illustrative_80pct_stop_seconds": 28800.0,
+    "fits_illustrative_stop_under_assumptions": true,
+    "generated_tokens_are_not_a_substitute_for_counting_actual_loss_masks": true
+  },
+  "artifact_arithmetic": {
+    "used_bytes": 108845656903,
+    "used_GiB": 101.37041742261499,
+    "room_before_160GiB_stop_bytes": 62953034937,
+    "room_before_160GiB_stop_GiB": 58.62958257738501,
+    "train_teacher_logits_3426_positions_bf16_GiB": 1.6728515625,
+    "train_teacher_logits_3426_positions_fp32_GiB": 3.345703125,
+    "train_and_held_logits_4348_positions_bf16_GiB": 2.123046875,
+    "all_65536_positions_bf16_GiB": 32.0,
+    "caveat": "logits storage only; assumes vocab and row counts, excludes metadata, replay and activation memory"
+  },
+  "fixed_dev_limits_from_recorded_bf16": {
+    "english_ppl_max": 968.5835799,
+    "japanese_ppl_max": 1805.28459924,
+    "instruction_min_correct": 25,
+    "collapse_max": 0,
+    "composite_must_be_strictly_positive": true
+  },
+  "verification_environment": {
+    "python": "3.13.5",
+    "torch": "2.10.0+cpu",
+    "cuda_available": false,
+    "scope": "CPU synthetic math only, no Gemma weights"
+  },
+  "tests": {
+    "run": 9,
+    "failures": 0,
+    "errors": 0,
+    "success": true
+  }
+}

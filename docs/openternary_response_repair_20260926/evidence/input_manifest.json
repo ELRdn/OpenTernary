@@ -1,0 +1,23 @@
+{
+  "scope": "User-provided current reports; numerical claims are reported measurements, not independently reproduced here.",
+  "inputs": [
+    {
+      "name": "FINAL_REPORT.ja.md",
+      "local_copy": "inputs/FINAL_REPORT.ja.md",
+      "sha256": "80dbe1e6dac9caeef67dcb8dba9f0fa73e2257f08c29d2bb5aeec9068fb9ad87",
+      "bytes": 8317
+    },
+    {
+      "name": "OPEN_TERNARY_GUIDE.ja(3).md",
+      "local_copy": "inputs/OPEN_TERNARY_GUIDE.ja(3).md",
+      "sha256": "7ed5cb82849ebb86e8d3185210cecdab3a997291213fefa8c3080091a43ba843",
+      "bytes": 40127
+    },
+    {
+      "name": "ROADMAP(3).md",
+      "local_copy": "inputs/ROADMAP(3).md",
+      "sha256": "4d8c8eaf413530ac6916ab2f580a2ce6c178938dcdd8df9b311c2786c87e42ca",
+      "bytes": 32059
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "input_source": "FINAL_REPORT.ja.md, current campaign dev table",
+  "bf16": {
+    "english_ppl": 949.591745,
+    "japanese_ppl": 1769.886862,
+    "correct": 26,
+    "total": 64
+  },
+  "candidate": {
+    "english_ppl": 854.839305,
+    "japanese_ppl": 1296.309906,
+    "correct": 3,
+    "collapse": 1
+  },
+  "ppl_change_percent": {
+    "english": -9.97822911781947,
+    "japanese": -26.75747055745985
+  },
+  "instruction_change_percentage_points": -35.9375,
+  "composite_recomputed": 0.02076244886347761,
+  "minimum_correct_to_meet_instruction_gate": 25,
+  "net_additional_correct_needed": 22,
+  "english_ppl_maximum": 968.5835799,
+  "japanese_ppl_maximum": 1805.28459924,
+  "ppl_headroom_over_current_percent": {
+    "english": 13.305924778458799,
+    "japanese": 39.26334982739845
+  },
+  "max_nll_increase_from_current": {
+    "english": 0.12492127351588217,
+    "japanese": 0.3311965577206933
+  },
+  "pilot_average_nonpad_tokens_per_update": 160.4736328125,
+  "calibration_sequence_fraction_visited": 0.504930966469428,
+  "artifact_quota_remaining_gib_reported": 39.510000000000005,
+  "verdict": "FAIL_QUALITY; positive composite cannot override instruction/collapse gates"
+}
