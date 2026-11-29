@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import torch
 
 
@@ -25,4 +27,4 @@ def replay_cached_layer(layer: torch.nn.Module, shard: dict[str, torch.Tensor], 
         "shared_kv_states": shared,
         "past_key_values": None,
     }
-    return layer(shard["layer_input"].to(device).clone(), **kwargs)
+    return cast(torch.Tensor, layer(shard["layer_input"].to(device).clone(), **kwargs))

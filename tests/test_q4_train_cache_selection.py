@@ -29,7 +29,10 @@ def test_balanced_text_and_chat_rows_are_not_silently_dropped() -> None:
     fresh = selected_training_rows({"train": rows}, 4, start_row=8)
     assert {row["id"] for row in fresh}.isdisjoint({row["id"] for row in selected})
     assert {row["id"] for row in fresh} == {
-        "en-text-2", "ja-text-2", "en-chat-2", "ja-chat-2",
+        "en-text-2",
+        "ja-text-2",
+        "en-chat-2",
+        "ja-chat-2",
     }
     with pytest.raises(ValueError, match="balanced"):
         selected_training_rows({"train": rows}, 4, start_row=1)

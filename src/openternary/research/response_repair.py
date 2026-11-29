@@ -31,8 +31,12 @@ def masked_ce(student: torch.Tensor, ids: torch.Tensor, mask: torch.Tensor) -> t
 
 
 def region_loss(
-    student: torch.Tensor, teacher_cpu: torch.Tensor, ids: torch.Tensor, mask: torch.Tensor,
-    *, response: bool,
+    student: torch.Tensor,
+    teacher_cpu: torch.Tensor,
+    ids: torch.Tensor,
+    mask: torch.Tensor,
+    *,
+    response: bool,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """Per-example (batch 1) full-vocabulary T2 KL and exact shifted CE."""
     if student.shape[0] != 1:

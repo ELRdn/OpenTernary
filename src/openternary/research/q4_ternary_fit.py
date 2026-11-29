@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import cast
 
 import torch
 import torch.nn.functional as functional
@@ -100,6 +101,8 @@ class LayerFitLinear(torch.nn.Module):
 class FrozenHardLayerFitLinear(torch.nn.Module):
     """Inference-only in-memory hard projection without a resident FP32 latent."""
 
+    hard_weight: torch.Tensor
+
     def __init__(self, latent: torch.Tensor, *, name: str, rotation: str, seed: int = 42) -> None:
         super().__init__()
         if not name or latent.ndim != 2 or latent.dtype != torch.float32 or latent.shape[1] % 128:
@@ -127,7 +130,8 @@ class FrozenTritCodeLinear(FrozenHardLayerFitLinear):
         self, latent: torch.Tensor, code_logits: torch.Tensor, *, name: str, rotation: str, seed: int = 42
     ) -> None:
         if (
-            code_logits.shape != latent.shape or code_logits.dtype != torch.float32
+            code_logits.shape != latent.shape
+            or code_logits.dtype != torch.float32
             or not bool(torch.isfinite(code_logits).all())
         ):
             raise ValueError("invalid saved code logits for frozen reconstruction")
@@ -141,6 +145,9 @@ class FrozenTritCodeLinear(FrozenHardLayerFitLinear):
 
 class FixedTritScaleLinear(torch.nn.Module):
     """Train positive G128 scales while keeping every in-memory trit fixed."""
+
+    codes: torch.Tensor
+    initial_scales: torch.Tensor
 
     def __init__(self, latent: torch.Tensor, *, name: str, rotation: str, seed: int = 42) -> None:
         super().__init__()
@@ -178,6 +185,10 @@ class FixedTritScaleLinear(torch.nn.Module):
 
 class TrainableTritCodeLinear(torch.nn.Module):
     """Train hard-forward trit assignments with fixed G128 scales in memory."""
+
+    initial_codes: torch.Tensor
+    scales: torch.Tensor
+    initial_logits: torch.Tensor
 
     def __init__(
         self, latent: torch.Tensor, *, name: str, rotation: str, seed: int = 42, initial_margin: float
@@ -440,7 +451,7 @@ def fit_projection(
         "steps": config.steps,
         "initial_to_final_output_loss": [losses[0], losses[-1]],
         "hard_output_loss": hard_output_loss,
-        "convergence": convergence_report(tuple(snapshots)),
+        "convergence": convergence_report(cast(tuple[torch.Tensor, torch.Tensor, torch.Tensor], tuple(snapshots))),
         "status": "LATENT_ONLY_NO_TERNARY_EXPORT",
     }
     return latent.detach(), report

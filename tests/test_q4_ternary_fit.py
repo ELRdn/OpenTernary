@@ -106,9 +106,7 @@ def test_partial_proximal_pull_reduces_distance_without_hard_projection() -> Non
 def test_trainable_trit_codes_match_initial_hard_weight_and_receive_gradient() -> None:
     latent = torch.randn(2, 128, generator=torch.Generator().manual_seed(57))
     inputs = torch.randn(3, 128, generator=torch.Generator().manual_seed(58))
-    module = TrainableTritCodeLinear(
-        latent, name="test.projection", rotation="identity", initial_margin=0.55
-    )
+    module = TrainableTritCodeLinear(latent, name="test.projection", rotation="identity", initial_margin=0.55)
     expected, codes, _ = nearest_g128_ternary(latent)
     torch.testing.assert_close(module(inputs), inputs @ expected.T)
     assert torch.equal(module.hard_codes().to(torch.int8), codes)
@@ -202,7 +200,9 @@ def test_frozen_hard_projection_matches_cached_latent_without_trainable_weight(r
     wrapper = LayerFitLinear(weight, name="test.projection", rotation=rotation, seed=seed).eval()
     wrapper.hardness = 1.0
     wrapper.cache_hard_for_inference()
-    frozen = FrozenHardLayerFitLinear(wrapper.latent.detach().clone(), name="test.projection", rotation=rotation, seed=seed).eval()
+    frozen = FrozenHardLayerFitLinear(
+        wrapper.latent.detach().clone(), name="test.projection", rotation=rotation, seed=seed
+    ).eval()
     with torch.inference_mode():
         assert torch.equal(wrapper(inputs), frozen(inputs))
     assert not list(frozen.parameters())
@@ -216,9 +216,7 @@ def test_fixed_trit_scales_start_at_hard_weight_and_train_without_code_changes(r
     name = "test.projection"
     wrapper = FixedTritScaleLinear(latent, name=name, rotation=rotation)
     frozen = FrozenHardLayerFitLinear(latent, name=name, rotation=rotation)
-    reconstructed = (
-        wrapper.codes.reshape(3, -1, 128).float() * wrapper.scales()[..., None]
-    ).reshape_as(wrapper.codes)
+    reconstructed = (wrapper.codes.reshape(3, -1, 128).float() * wrapper.scales()[..., None]).reshape_as(wrapper.codes)
     assert torch.allclose(reconstructed.bfloat16(), frozen.hard_weight, atol=0.01, rtol=0.01)
     assert torch.allclose(wrapper(inputs.bfloat16()), frozen(inputs.bfloat16()), atol=0.25, rtol=0.02)
     initial_codes = wrapper.codes.clone()

@@ -23,14 +23,11 @@ def checked_code_fit(
     if not isinstance(index, int) or not 0 <= index < 205:
         raise ValueError("invalid code-fit target index")
     expected_base = {
-        item["index"]: item["selected_latent_sha256"]
-        for item in fit_progress["targets"] if item["index"] != index
+        item["index"]: item["selected_latent_sha256"] for item in fit_progress["targets"] if item["index"] != index
     }
     recorded_base = identity.get("base", [])
     best_update = progress.get("best_update")
-    best_selection = [
-        row for row in progress.get("selection", []) if row.get("update") == best_update
-    ]
+    best_selection = [row for row in progress.get("selection", []) if row.get("update") == best_update]
     if (
         identity.get("parameterization") != "codes"
         or identity.get("base_text_weights") != "gguf_q4_restored"
@@ -44,7 +41,8 @@ def checked_code_fit(
         or {item["index"]: item["latent_sha256"] for item in recorded_base} != expected_base
         or progress.get("status") != "COMPLETE_CODES_PROBE_ONLY_NO_EXPORT"
         or progress.get("selected_convergence", {}).get("code_domain") != [-1, 0, 1]
-        or not isinstance(best_update, int) or best_update < 1
+        or not isinstance(best_update, int)
+        or best_update < 1
         or len(best_selection) != 1
         or not isinstance(best_selection[0].get("mean_selection_objective"), (int, float))
         or not 0.5 < identity.get("config", {}).get("code_initial_margin", 0) < 1
@@ -60,21 +58,30 @@ def checked_code_fit(
         logits = handle.get_tensor("code_logits_fp32")
     if logits.dtype != torch.float32 or logits.ndim != 2 or not bool(torch.isfinite(logits).all()):
         raise ValueError("invalid saved code logits")
-    return index, logits, {
-        "teacher_manifest_sha256": sha256_file(teacher_path),
-        "identity_sha256": sha256_file(identity_path),
-        "progress_sha256": sha256_file(progress_path),
-        "selected_sha256": sha256_file(selected_path),
-        "audit": progress["audit"],
-        "margin": identity["config"]["code_initial_margin"],
-        "base_code_fits": identity.get("base_code_fits", []),
-        "selection_objective": best_selection[0]["mean_selection_objective"],
-        "nll_weight": identity["config"]["nll_weight"],
-    }
+    return (
+        index,
+        logits,
+        {
+            "teacher_manifest_sha256": sha256_file(teacher_path),
+            "identity_sha256": sha256_file(identity_path),
+            "progress_sha256": sha256_file(progress_path),
+            "selected_sha256": sha256_file(selected_path),
+            "audit": progress["audit"],
+            "margin": identity["config"]["code_initial_margin"],
+            "base_code_fits": identity.get("base_code_fits", []),
+            "selection_objective": best_selection[0]["mean_selection_objective"],
+            "nll_weight": identity["config"]["nll_weight"],
+        },
+    )
 
 
 def checked_code_fit_chain(
-    runs: list[Path], *, source_identity: dict, teacher_path: Path, projection: dict, fit_progress: dict,
+    runs: list[Path],
+    *,
+    source_identity: dict,
+    teacher_path: Path,
+    projection: dict,
+    fit_progress: dict,
     teacher_paths: list[Path] | None = None,
 ) -> dict[int, tuple[torch.Tensor, dict]]:
     """Load code probes in dependency order, rejecting missing or mismatched parents."""
@@ -83,9 +90,11 @@ def checked_code_fit_chain(
         raise ValueError("code-fit teacher path count mismatch")
     for position, run in enumerate(runs):
         index, logits, evidence = checked_code_fit(
-            run, source_identity=source_identity,
+            run,
+            source_identity=source_identity,
             teacher_path=teacher_paths[position] if teacher_paths is not None else teacher_path,
-            projection=projection, fit_progress=fit_progress,
+            projection=projection,
+            fit_progress=fit_progress,
         )
         if index in fits:
             raise ValueError("duplicate code-fit target index")

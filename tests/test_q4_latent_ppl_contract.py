@@ -45,12 +45,14 @@ def test_candidate_metadata_marks_nondefault_rotation_seed_without_changing_lega
         ("layer.v_proj", "signed_hadamard_128", 4, Path("new.safetensors"), "p2", "h2"),
     ]
 
-
     assert candidate_metadata(candidates) == [
         {"module": "layer.k_proj", "rotation": "signed_hadamard_128", "progress_sha256": "p1", "latent_sha256": "h1"},
         {
-            "module": "layer.v_proj", "rotation": "signed_hadamard_128", "rotation_seed": 4,
-            "progress_sha256": "p2", "latent_sha256": "h2",
+            "module": "layer.v_proj",
+            "rotation": "signed_hadamard_128",
+            "rotation_seed": 4,
+            "progress_sha256": "p2",
+            "latent_sha256": "h2",
         },
     ]
 

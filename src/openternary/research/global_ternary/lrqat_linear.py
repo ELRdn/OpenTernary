@@ -113,7 +113,11 @@ class LRQATTernaryLinear(torch.nn.Module):
 
 
 def install_global_ternary(
-    model: torch.nn.Module, rotations: Mapping[str, torch.Tensor], *, rank: int, seed: int,
+    model: torch.nn.Module,
+    rotations: Mapping[str, torch.Tensor],
+    *,
+    rank: int,
+    seed: int,
     stable_rotation: bool = False,
 ) -> dict[str, LRQATTernaryLinear]:
     """Replace exactly the supplied Linear targets; caller verifies canonical names."""

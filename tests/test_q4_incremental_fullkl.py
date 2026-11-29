@@ -25,9 +25,7 @@ def fixture_partition() -> tuple[dict, dict]:
         "split": "train",
         "full_vocab_logits_cached": True,
         "data_sha256": "fixed-data",
-        "rows": [
-            {"id": "train-a"}, {"id": "train-b"}, {"id": "selection-a"}, {"id": "audit-a"}
-        ],
+        "rows": [{"id": "train-a"}, {"id": "train-b"}, {"id": "selection-a"}, {"id": "audit-a"}],
     }
     return manifest, preflight
 

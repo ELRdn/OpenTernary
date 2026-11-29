@@ -50,11 +50,18 @@ def test_fresh_train_audit_rejects_reused_rows_and_teacher_mismatch() -> None:
     old = {"teacher_gguf_sha256": "gguf", "data_sha256": "data", "rows": [{"id": "old"}]}
     rows = [
         {"id": f"{language}-{kind}-{index}", "language": language, "kind": kind}
-        for language in ("en", "ja") for kind in ("text", "chat") for index in range(4)
+        for language in ("en", "ja")
+        for kind in ("text", "chat")
+        for index in range(4)
     ]
     fresh = {
-        "status": "COMPLETE", "split": "train", "full_vocab_logits_cached": True,
-        "source_identity": source, "teacher_gguf_sha256": "gguf", "data_sha256": "data", "rows": rows,
+        "status": "COMPLETE",
+        "split": "train",
+        "full_vocab_logits_cached": True,
+        "source_identity": source,
+        "teacher_gguf_sha256": "gguf",
+        "data_sha256": "data",
+        "rows": rows,
     }
     assert checked_fresh_train_cache(fresh, old, source) == rows
     reused = copy.deepcopy(fresh)
@@ -75,30 +82,31 @@ def test_saved_code_fit_requires_same_q4_base_and_all_204_fixed_latents(tmp_path
     names = [f"layer.{index}" for index in range(205)]
     projection = {"path": projection_path, "targets": names, "teacher_gguf_sha256": "a" * 64}
     source = {"fingerprint": "same"}
-    fit = {"targets": [
-        {"index": index, "selected_latent_sha256": f"latent-{index}"} for index in range(205)
-    ]}
+    fit = {"targets": [{"index": index, "selected_latent_sha256": f"latent-{index}"} for index in range(205)]}
     run = tmp_path / "run"
     run.mkdir()
     selected = run / "selected_code_logits.safetensors"
     save_file({"code_logits_fp32": torch.zeros(2, 128)}, str(selected))
     identity = {
-        "parameterization": "codes", "base_text_weights": "gguf_q4_restored",
-        "base_bridge": {"gguf_sha256": "a" * 64}, "source_identity": source,
+        "parameterization": "codes",
+        "base_text_weights": "gguf_q4_restored",
+        "base_bridge": {"gguf_sha256": "a" * 64},
+        "source_identity": source,
         "teacher_cache_manifest_sha256": sha256_file(teacher),
         "projection_cache_manifest_sha256": sha256_file(projection_path),
-        "target_index": 48, "target_module": names[48], "target_latent_sha256": "latent-48",
-        "base": [
-            {"index": index, "latent_sha256": f"latent-{index}"}
-            for index in range(205) if index != 48
-        ],
+        "target_index": 48,
+        "target_module": names[48],
+        "target_latent_sha256": "latent-48",
+        "base": [{"index": index, "latent_sha256": f"latent-{index}"} for index in range(205) if index != 48],
         "config": {"code_initial_margin": 0.55, "nll_weight": 0.1},
     }
     progress = {
-        "status": "COMPLETE_CODES_PROBE_ONLY_NO_EXPORT", "best_update": 128,
+        "status": "COMPLETE_CODES_PROBE_ONLY_NO_EXPORT",
+        "best_update": 128,
         "selection": [{"update": 128, "mean_selection_objective": 2.0}],
         "selected_convergence": {"code_domain": [-1, 0, 1]},
-        "selected_parameter_file": selected.name, "selected_parameter_sha256": sha256_file(selected),
+        "selected_parameter_file": selected.name,
+        "selected_parameter_sha256": sha256_file(selected),
         "audit": {"rows": []},
     }
     (run / "identity.json").write_text(json.dumps(identity), encoding="utf-8")
@@ -113,14 +121,14 @@ def test_saved_code_fit_requires_same_q4_base_and_all_204_fixed_latents(tmp_path
     second_identity["target_index"] = 160
     second_identity["target_module"] = names[160]
     second_identity["target_latent_sha256"] = "latent-160"
-    second_identity["base"] = [
-        {"index": item, "latent_sha256": f"latent-{item}"}
-        for item in range(205) if item != 160
-    ]
+    second_identity["base"] = [{"index": item, "latent_sha256": f"latent-{item}"} for item in range(205) if item != 160]
     second_identity["base_code_fits"] = [{"index": 48, "selected_sha256": evidence["selected_sha256"]}]
     (second / "identity.json").write_text(json.dumps(second_identity), encoding="utf-8")
     chain_args = {
-        "source_identity": source, "teacher_path": teacher, "projection": projection, "fit_progress": fit,
+        "source_identity": source,
+        "teacher_path": teacher,
+        "projection": projection,
+        "fit_progress": fit,
     }
     assert list(checked_code_fit_chain([run, second], **chain_args)) == [48, 160]
     with pytest.raises(ValueError, match="parent chain"):
@@ -131,9 +139,10 @@ def test_saved_code_fit_requires_same_q4_base_and_all_204_fixed_latents(tmp_path
     other_teacher.write_text('{"new": true}', encoding="utf-8")
     second_identity["teacher_cache_manifest_sha256"] = sha256_file(other_teacher)
     (second / "identity.json").write_text(json.dumps(second_identity), encoding="utf-8")
-    assert list(checked_code_fit_chain(
-        [run, second], teacher_paths=[teacher, other_teacher], **chain_args
-    )) == [48, 160]
+    assert list(checked_code_fit_chain([run, second], teacher_paths=[teacher, other_teacher], **chain_args)) == [
+        48,
+        160,
+    ]
     with pytest.raises(ValueError, match="provenance"):
         checked_code_fit_chain([run, second], **chain_args)
     with pytest.raises(ValueError, match="count"):
