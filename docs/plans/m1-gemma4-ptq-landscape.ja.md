@@ -1,6 +1,6 @@
 # M1 計画案：Gemma 4 E2B の PTQ 地形図（bytes × 品質）
 
-作成: 2026-11-29 DSH（Scarlet）。状態: **提案（未承認）**。上位計画は [roadmap-2026-12-same-size-ptq.ja.md](roadmap-2026-12-same-size-ptq.ja.md)。
+作成: 2026-11-29 DSH（Scarlet）。状態: **承認済み。P1 完了、次は P2**（2026-11-29）。上位計画は [roadmap-2026-12-same-size-ptq.ja.md](roadmap-2026-12-same-size-ptq.ja.md)。
 
 ## 1. 目的
 
@@ -103,3 +103,16 @@ IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ2_M, Q2_K_S, Q2_K, IQ3_XXS, IQ3_XS, IQ3_
   - そのため、すべての arm と BF16 基準を Vulkan で測り直し、既存の CPU 値とは混ぜない。
   - 詳細は `E:\OpenTernary\runs\gemma4-ptq-landscape-001\p1-parity-v3\SUMMARY.ja.md`。
 - 1 arm の PPL 採点は約20秒。§7 の CPU/GPU 時間の見積もりは大幅に短くなる（ラダー全体の PPL で1時間未満の見込み）。
+
+### P1 完了（2026-11-29）
+
+- 新 dev「m1-dev-v1」を作った。EN 128区間（32,470 token）、JA 128文書（19,476 token）。
+- BF16 の logits（27 GB）を保存した。KL 採点器は自己比較で KL 約5e-9 になった。
+- `PREREGISTRATION.json` を固定した。arm・指標・CI・勝ちの判定・停止規則を含む。
+- Q4_K_M の基準値:
+  - PPL 悪化: EN +2.41%、JA +1.30%
+  - KL: EN 0.0404、JA 0.0519（主指標 0.0462）
+  - top-1 一致率: EN 90.9%、JA 89.4%
+- imatrix の校正データを4種類作った。dev・評価データとの重複を除去済み。
+- 発見: `global_data` の train と dev が EN で一部重なっていた。dev は固定し、train 側から重なる文書を除く。
+- 詳細は [gemma4-m1-p1-measurement-20261129.ja.md](../research/gemma4-m1-p1-measurement-20261129.ja.md)。
