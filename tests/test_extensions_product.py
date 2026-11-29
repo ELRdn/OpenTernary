@@ -162,7 +162,7 @@ def test_torchao_backend_reports_tensor_progress(tmp_path, monkeypatch):
     events = []
 
     class FakeOperation(Operation):
-        def event(self, stage, completed=None, total=None):
+        def event(self, stage, completed=None, total=None, **_):
             events.append((stage, completed, total))
 
     class Config:

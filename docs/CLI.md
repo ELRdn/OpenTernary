@@ -1,6 +1,6 @@
 # OpenTernary CLI guide
 
-2026-09-23 / CLI・manifest schema 1 / package 0.1.0a0
+2026-09-23 / CLI・manifest schema 1 / package 0.1.0a1
 
 このガイドは現在の実装を説明する。実モデル・GPU・外部runtimeの受入状況は[検証表](CLI_IMPLEMENTATION_STATUS.md)、今後のGateは[CLIロードマップ](../CLI_ROADMAP.md)を参照。
 
@@ -43,6 +43,39 @@ openternary plugins --json
 変換用依存は`pip install -e ".[ml]"`、TorchAOは`.[ml,torchao]`、Diffusersは`.[ml,diffusion]`、研究校正は`.[ml,calibration]`。既存のROCm環境を上書きせず、追加backendは対応する別環境で導入する。TorchAOは`0.18.0`、Diffusersは`0.40.0`を指定する。人工fixtureでの実package・wheel試験の証拠は[検証表](CLI_IMPLEMENTATION_STATUS.md)を参照。
 
 通常の`doctor`はpackage metadataのみを読む。`doctor --probe-runtime --device cpu|cuda`を明示すると、固定小型tensorでFP32/BF16演算・実device・有限値を確認する。モデルはロードしない。`backends`の`installation`と`model_reload`/`native_kernel`は別の状態である。
+
+## PyTorchの環境構築（`setup`）
+
+```text
+openternary setup --list          # 検出したGPUと、このPCで入るPyTorchの一覧
+openternary setup --dry-run       # おすすめの計画だけ表示
+openternary setup                 # 確認のうえインストールし、デバイスで動作確認
+openternary setup --backend rocm --torch 2.13.0
+openternary setup --restore       # 前回setupで入れた構成をそのまま入れ直す
+```
+
+- 対象は**`openternary`を実行している環境**（`sys.executable`）。`uv pip install --python <その環境>`で入れる。uvが必要。
+- GPU検出: NVIDIAは`nvidia-smi`（ドライバが対応するCUDAの上限も読む）、WindowsのAMDは`Win32_VideoController`のPCIデバイスIDからgfxを推定、Linux/WSLのAMDは`rocminfo`か`/sys`、macOSのApple siliconはMPS。判別できないAMDは`OPENTERNARY_GPU_ARCH=gfxNNNN`で指定する。
+- 配布元はその場で一覧を取得する（固定のバージョン表は持たない）: PyTorch公式（`download.pytorch.org/whl`、CUDA/ROCm/CPU）、AMD（`stable.repo.amd.com/rocm/whl-next`、Windows/LinuxのROCm）、PyPI。URLは`OPENTERNARY_INDEX_PYTORCH`/`_AMD`/`_PYPI`で差し替えられる。
+- このPCのPythonとOSで入るwheelだけを出す。Pythonが合わない場合は、ビルドのあるPythonを示す（例: Windows ROCmは3.12/3.13のみ）。
+- 同じ配布元に対応するtorchvision（`0.(minor+15)`、同じlocal版）があるものを優先して推奨する。torchvisionが未公開の版を明示的に選ぶとtorchだけを入れ、警告を出す。
+- NVIDIAはドライバのCUDA上限以下のビルドだけを推奨する。AMDのカーネルは既定で`device-all`（`--amd-device gfxNNNN`で小さくできる）。
+- インストール後、新しいプロセスで`runtime_probe`（FP32/BF16の行列積）を実デバイスで実行し、結果と構成を`<環境>/openternary-torch.json`に記録する。失敗は終了コード5。`doctor`はこの記録と実際のtorchを並べて表示し、`uv sync`などで入れ替わっていれば`setup --restore`を案内する。
+- 対話端末以外と`--json`では、`--yes`がないとインストールしない（終了コード2）。
+
+## 更新（`update`）
+
+```text
+openternary update --check        # PyPIの最新版を確認するだけ
+openternary update --dry-run      # 実行する手順を表示
+openternary update                # 確認のうえ更新し、setupの構成を入れ直す
+```
+
+- 確認に使うネットワークはPyPIのJSON（`pypi.org/pypi/openternary/json`）だけ。結果は1日キャッシュする。`doctor`は対話端末のときだけ1日1回確認し、新しい版があれば表示する（`OPENTERNARY_NO_UPDATE_CHECK=1`で無効）。PyPI未公開（404）はエラーにしない。
+- インストール方法で手順が変わる: `uv tool`なら`uv tool upgrade openternary`、通常のvenvなら`uv pip install --upgrade openternary`、ソースからのeditable導入は自動では変更せず`git pull`を案内する。
+- 更新でツール環境が作り直されてもよいように、`setup`の記録を一時ファイルに退避し、更新後に`openternary setup --restore --profile <退避先> --yes`で同じPyTorchを入れ直す。
+- Windowsの`uv tool`導入では実行中の`openternary`を置き換えられないため、実行せずに手順を表示する。
+- 対話端末以外と`--json`では`--yes`がないと更新しない（終了コード2）。
 
 ## 計画と設定
 
@@ -175,6 +208,44 @@ openternary optimize "D:/models/example" --search-space space.json --quality-pro
 
 全候補不合格は`no_feasible_candidate`、予算停止は`budget_exhausted`。どちらもbestを公開しない。容量は100ms間隔で監視するため、その間の一時超過余地がある。CPU以外のworkerはwall timeを保守的なGPU時間として算入する。deviceのピーク値や品質の実測検証は次段階。
 
+## 全画面インターフェース（TUI）
+
+```bash
+openternary            # ターミナルで引数なし → TUI
+openternary ui         # 明示して開く（--runs で実行結果フォルダを指定、既定は runs）
+```
+
+- 開くのは対話できるターミナル（stdin・stdoutともTTY）のときだけ。パイプ・CI（`CI`環境変数）・`TERM=dumb`・`OPENTERNARY_NO_TUI=1`では、引数なしは従来どおりhelpを表示して終了コード2。`openternary ui`は終了コード2で理由を表示する。
+- 操作はボタンではなく選択式（コーディング用エージェントのCLIと同じ形）。画面下の`❯`の入力欄が起点で、`/`を打つとコマンドの候補が一覧で出る。続けて文字を打つと絞り込まれ（名前の前方一致が先頭）、`↑`/`↓`で選び、`Enter`で実行、`Tab`で補完、`Esc`で閉じる。候補が出ていないときの`↑`/`↓`は、表示中のタブの一覧（実行結果・ジョブ）を動かす。終了は`/quit`または`Ctrl+Q`。
+- 主なコマンド:
+
+  | コマンド | 内容 |
+  |---|---|
+  | `/new` | コマンドの一覧から選び、フォーム → 計画 → 開始 |
+  | `/quantize`・`/calibrate`など | そのコマンドのフォームを開く。`/quantize --config configs/x.yaml`のように引数を続けると、フォームを飛ばして計画画面へ |
+  | `/compare` | 基準と候補を実行結果の一覧から順に選び、比較のフォームへ（`/baseline`・`/candidate`で、実行結果タブで選択中のものを先に指定しておける） |
+  | `/home`・`/runs`・`/jobs`・`/doctor`・`/update` | タブを表示 |
+  | `/cancel`・`/delete` | 選択中のジョブを中止／選択中の実行結果を削除 |
+  | `/probe`・`/setup`・`/upgrade`・`/check`・`/refresh` | 実機確認（`doctor --probe-runtime`）／PyTorch導入／更新（`update`）／PyPIの確認／再読込 |
+  | `/cache:remove`など | グループのコマンドは`:`でつなぐ |
+
+- 確認画面（計画・削除・中止・終了）も`❯`の選択肢から`↑`/`↓`と`Enter`で選ぶ。実行できない選択肢（dry-run前の「開始」、名前を入力する前の「削除」）は薄く表示され、`❯`が止まらない。
+- **重い処理はTUIの中で実行しない。** ジョブは通常のCLIを子プロセスで起動する: `python -m openternary <コマンド> … --json --events-jsonl <ジョブの記録先>/events.jsonl`。終了コード・JSON・run lock・`last_failure.json`はスクリプトから使う場合と同一で、メモリ不足で子が落ちてもTUIは巻き込まれない。
+- 新しいジョブのフォームはCLIの定義（Typerのコマンドと引数）から自動生成する。`--json`・`--events-jsonl`・`--quiet`・`--dry-run`・`--yes`はTUIが扱うので表示しない。
+- 開始前に計画画面で、実行するコマンド行と、そのコマンド自身の`--dry-run`の出力を表示する。dry-runが通るまで「開始」は選べず、失敗した場合も選べない。`setup`・`update`は、この画面で開始することが`--yes`の代わりになる。
+- 削除は名前の入力で確認する: 実行結果フォルダ（`runs/`直下の実行フォルダだけ。別プロセスが`.execution.lock`を持つ実行は拒否）と、`cache remove --execute`（対象の名前）。
+- 中止: 1回目は割り込み（POSIXはプロセスグループへSIGINT、WindowsはCtrl+Breakを送り、子は`KeyboardInterrupt`として扱う）。コマンドは安全に止まり終了コード130、失敗はrunに記録される。2回目は子プロセスごと強制停止（記録は残らない）。
+- ジョブの記録は`%LOCALAPPDATA%\openternary\jobs`（Windows）、`$XDG_STATE_HOME/openternary/jobs`（既定`~/.local/state/…`）。`OPENTERNARY_STATE_DIR`で変更できる。TUIを閉じてもジョブは続き、開き直すと監視を再開する（Linux/macOS）。Windowsでは、ターミナルのウィンドウを閉じると、そのコンソールで動くジョブも止まる。
+- 動きを止める: `OPENTERNARY_REDUCED_MOTION=1`または`NO_MOTION=1`で三つ巴の回転を止める。更新確認は`OPENTERNARY_NO_UPDATE_CHECK=1`で止まる（キャッシュは1日）。
+
+## 人間向けの表示・言語
+
+`--json`を付けない場合、`doctor`・`backends`・`plan`・`plugins`などは表で表示する（以前は整形したJSONをそのまま表示していた。機械処理には`--json`を使う）。状態は記号＋語で示し、色は記号だけに付ける（✔ 受入・合格、● 導入済み/完了、◐ 未検証、▲ 実験的・注意、○ 未実行・未導入、– 非対応、✖ 失敗）。`completed`（処理完了）は品質合格ではないため成功色にしない。
+
+エラーは標準エラーに1回だけ、パネルで表示する（何が失敗したか・詳細・必要ならヒント・終了コード）。`--json`の`error`は従来どおり例外の文言で、例外を伴わない入力エラーでは同じ説明文が入る（以前は`... rejected the request (see stderr)`）。
+
+表示言語は`OPENTERNARY_LANG=en|ja`、未指定ならOSのロケールで決まる。日本語を表示できない文字コード（cp1252など）では英語になる。helpのコマンド説明とパネル名、表とエラーの見出しが対象で、`--json`の内容は言語に依存しない。
+
 ## JSON・終了コード
 
 各末端コマンドで`--json`、`--quiet`、`--events-jsonl NEW_FILE`を使用できる。JSONはstdoutに1文書、通常表示はstderrへ移す。`--quiet`も結果・エラーは保持する。`--dry-run`とeventsファイル出力の併用は副作用を避けるため拒否する。
@@ -197,7 +268,34 @@ openternary optimize "D:/models/example" --search-space space.json --quality-pro
 | 7 | 探索予算の上限 |
 | 130 | ユーザー中断 |
 
-JSONLは`schema_version/sequence/command/run_id/stage/completed/total`を持ち、sequenceは操作内で単調増加する。不明な総量は`null`。詳細な研究runnerの進捗は既存ログにも保存する。すべての処理段階に均一な割合進捗があるわけではない。
+JSONLの各行は`schema_version/sequence/command/run_id/stage/completed/total`に加え、追加項目`unit/elapsed_s/detail`を持つ（`schema_version`は1のまま。既存項目の意味は不変）。sequenceは操作内で単調増加する。不明な総量・単位は`null`、`elapsed_s`は操作開始からの秒数、`detail`は段階ごとの補足（常にobject、非有限値は`null`）。細かい段階は1段階あたり最大5行/秒に間引くが、最初の行と`completed == total`の行は必ず出す。詳細な研究runnerの進捗は既存ログにも保存する。
+
+| stage | unit | detail | 発生元 |
+|---|---|---|---|
+| `started` / `completed` / `failed` / `interrupted` | — | — | 全コマンド（従来どおり） |
+| `run_created` | — | — | run作成時（従来どおり） |
+| `phase` | — | `name`, `device` | 負荷計測の区切り（load / inference など） |
+| `convert.tensors` / `convert.flush` / `convert.hash` | tensor / — / shard | `tensor` / `shard`, `tensors` | `quantize`、探索の候補変換 |
+| `calibrate.dataset` | — | `dataset`, `samples`, `seq_len` | 校正テキストとトークナイザの準備（初回はダウンロードを含む） |
+| `calibrate.load_teacher` | — | `snapshot` | 教師モデル読込開始 |
+| `calibrate.cache` | — | `status`（capturing / reused）, `source` | 活性値キャッシュ |
+| `capture.batches` | batch | `split`（train / heldout） | 教師の入出力収集 |
+| `calibrate.prepare` | — | `modules` | キャッシュ記録・教師解放・モジュール状態の準備 |
+| `calibrate.modules` | module | `module`、完了時`last_loss` | 対象モジュールの開始・完了 |
+| `calibrate.steps` | step | `module`, `module_index`, `modules`, `loss` | 最適化ステップ（モジュール内） |
+| `calibrate.checkpoint` | — | `checkpoint`, `cursor` | チェックポイント保存 |
+| `calibrate.evaluate` | module | `module` | train/held-out再構成誤差の算出 |
+| `calibrate.materialize` / `materialize.tensors` / `materialize.flush` / `materialize.hash` | — / tensor / — / shard | `destination` / `tensor` / `shard`, `tensors` | 校正済みsnapshotの書き出し（`flush`はshardのディスク書込開始） |
+| `calibrate.report` | — | — | 指標・`calibration.json`・metricsの作成 |
+| `benchmark.prompts` | prompt | `prompt` | `benchmark` |
+| `quality.perplexity` / `quality.cases` | language / case | `language` / `case` | `quality` |
+| `export.tensors` | tensor | `tensor` | packed export / 復元 |
+| `export.converter` | — | `status`, `converter` | GGUF外部converter |
+| `validate.tensors` | tensor | `tensor` | `artifacts validate --level tensors` |
+| `candidate_started` / `search.candidates` | — / candidate | — / `status`, `folder` | `optimize`（開始は従来名、完了を追加） |
+| `diffusion.prompts` | prompt | — | Diffusion評価 |
+
+探索の候補は別プロセスで変換・評価するため、候補内部の`convert.*`は親のeventsには出ない（候補単位の開始・完了のみ）。
 
 run作成後の失敗はmetricsへ理由を残す。初期metadata作成途中の失敗も対象。既存の完了metricsがある再試行では、以前の結果を保持して`last_failure.json`に今回の失敗を残す。同時resume/finalizeはrun lockで拒否する。
 
@@ -215,6 +313,10 @@ run作成後の失敗はmetricsへ理由を残す。初期metadata作成途中�
 | 空compareの成功 | 入力エラー、作成済みrunに失敗を記録 |
 | schemaなしqualityの合格判定 | 観測結果のみ、accepted=false |
 | `cache-info` | 維持。管理artifact操作は`cache list/remove`へ分離 |
+| `doctor`等の通常表示がJSON | 表で表示。機械処理は`--json` |
+| エラーが2回表示される | 1回のパネル表示に統一 |
+| ターミナルで引数なしの`openternary`はhelp（終了コード2） | TUIを開く。パイプ・CI・`OPENTERNARY_NO_TUI=1`では従来どおりhelp |
+| console scriptの入口`openternary.cli.main:app` | `openternary.cli.main:run`（`app`はそのまま使える） |
 
 ## Python API・plugin
 

@@ -104,6 +104,7 @@ def pack_snapshot(source: Path, destination: Path) -> None:
             raise ValueError("quantization report and payload inventory differ")
         total_tensors = len(keys)
         for index, name in enumerate(keys):
+            progress("export.tensors", index, total_tensors, unit="tensor", tensor=name)
             tensor = reader.get_tensor(name)
             entry = targets[name]
             filename = f"tensors/{index:06d}.safetensors"
@@ -166,6 +167,7 @@ def unpack_snapshot(source: Path, destination: Path) -> None:
     weight_map = {}
     total_tensors = len(rows)
     for index, row in enumerate(rows):
+        progress("export.tensors", index, len(rows), unit="tensor")
         if not isinstance(row, dict) or not isinstance(row.get("name"), str) or row["name"] in weight_map:
             raise ValueError("invalid or duplicate packed tensor")
         payload = load_file(str(member_path(source, row["file"])))

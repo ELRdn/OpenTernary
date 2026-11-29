@@ -80,3 +80,6 @@ test_run_*/
 # Local ROCm environments and dataset caches
 .venv-rocm/
 .hf_datasets/
+
+# mkdocs build output
+/site/
