@@ -94,6 +94,7 @@ Quantize a model to a ternary fake-quant snapshot.
 | `--backend` | Quantization backend: `ternary` (default), `torchao`, or a plugin |
 | `--scheme` | Backend scheme: `absmean` (ternary), `int8-weight-only` (torchao) |
 | `--weight-dtype` | Representation of quantized weights: `ternary`, `int8` |
+| `--rotation-manifest` | Learned orthogonal rotations for selected ternary weights (ternary backend only) |
 | `--component` | Diffusers pipeline component to target, e.g. `transformer` |
 | `--dry-run` | Resolve and check everything, print the plan, create nothing |
 | `--verbose` / `-v` | More detailed log output |

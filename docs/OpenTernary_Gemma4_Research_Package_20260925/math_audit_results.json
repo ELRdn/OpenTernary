@@ -1,0 +1,54 @@
+{
+  "scope": "Synthetic NumPy float64 mathematics only; no Gemma/Bonsai execution or quality evidence",
+  "seed": 20260925,
+  "orthogonal_rotation": {
+    "covariance_eigenvalue_max_error": 1.7763568394002505e-15,
+    "whitened": false
+  },
+  "proxy_ranking_counterexample": {
+    "euclidean_errors_A_B": [
+      0.010000000000000002,
+      0.04000000000000001
+    ],
+    "activation_errors_A_B": [
+      1.0,
+      0.04000000000000001
+    ]
+  },
+  "exact_group_solver": {
+    "groups_checked_exhaustively": 12,
+    "group_size": 7,
+    "max_objective_difference": 1.1102230246251565e-16,
+    "gaussian_G128_absmean_relative_mse": 0.26094600682231156,
+    "gaussian_G128_exact_relative_mse": 0.18700379140332274
+  },
+  "cross_input_reconstruction": {
+    "same_input_fit_teacher_mse": 0.17407106734577657,
+    "fixed_teacher_fit_mse": 1.6651068982235925e-32
+  },
+  "joint_scale_fit": {
+    "weight_only_mse": 0.48406304961259794,
+    "joint_activation_mse": 0.19991700725676545,
+    "joint_scales": [
+      1.3295861216607547,
+      0.7440448486841871
+    ]
+  },
+  "inside_quantizer_low_rank_export": {
+    "max_error": 0.0,
+    "code_values": [
+      -1,
+      0,
+      1
+    ]
+  },
+  "nominal_weight_only_accounting": {
+    "assumed_target_fraction": 0.359605,
+    "selected_bpw": 2.25,
+    "whole_model_bpw": 11.055431250000002,
+    "bf16_size_reduction_fraction": 0.3090355468749999,
+    "bf16_compression_factor": 1.4472524534038416
+  },
+  "ppl_two_percent_limit_in_nats_per_token": 0.01980262729617973,
+  "all_assertions_passed": true
+}

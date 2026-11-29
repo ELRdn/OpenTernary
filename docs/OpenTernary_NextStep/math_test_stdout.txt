@@ -1,0 +1,62 @@
+{
+  "scope": "synthetic CPU mathematics ONLY; no Gemma weights or ROCm execution",
+  "python": "3.13.5",
+  "torch": "2.10.0+cpu",
+  "device": "cpu",
+  "trits_scales_only_roundtrip": {
+    "pass": true,
+    "max_abs": 0.0,
+    "saved_keys": [
+      "codes",
+      "scales",
+      "shape",
+      "group_size"
+    ],
+    "inference_mu_or_lora": false
+  },
+  "smooth_limits_and_boundary_caveat": {
+    "pass": true,
+    "identity_max_abs": 4.760014604698881e-11,
+    "hard_max_abs_away_from_boundaries": 0.0,
+    "smooth_at_positive_boundary": 0.5,
+    "canonical_hard_at_boundary": 0,
+    "note": "The hard limit at the exact threshold needs an explicit tie contract."
+  },
+  "smooth_gradcheck": {
+    "pass": true,
+    "note": "This does not validate an STE as the mathematical derivative of hard rounding."
+  },
+  "inverse_fold_fp64_identity": {
+    "pass": true,
+    "forward_max_abs": 3.552713678800501e-15,
+    "gradient_max_abs": 6.661338147750939e-16,
+    "note": "New finite-precision execution order; not a bitwise ROCm fix."
+  },
+  "coarse_tail_kl_counterexample": {
+    "pass": true,
+    "coarse_kl": 0.0,
+    "full_kl": 1.3921534255292656,
+    "tail_conditional_term": 1.3921534255292656
+  },
+  "low_rank_update_not_low_rank_code_change": {
+    "pass": true,
+    "latent_update_rank": 1,
+    "hard_code_difference_rank": 3
+  },
+  "lora_initialization_gradient_check": {
+    "pass": true,
+    "both_zero_A_grad_norm": 0.0,
+    "both_zero_B_grad_norm": 0.0,
+    "random_A_zero_B_first_B_grad_norm": 12.871202710158034,
+    "note": "This is a generic calculus check, not a claim that the user's trainer has this bug."
+  },
+  "fixed_gate_arithmetic": {
+    "nll_increase_budget_nats": 0.01980262729617973,
+    "one_lost_answer_pp": 1.5625,
+    "equal_ppl_improvement_needed_for_positive_composite_if_one_answer_lost": 0.006696428571428572,
+    "note": "Strict greater-than for positive composite; not a replacement acceptance rule."
+  },
+  "all_contract_tests_passed": true,
+  "gemma_quality_tested": false,
+  "rocm_runtime_equivalence_tested": false
+}

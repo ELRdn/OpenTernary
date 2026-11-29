@@ -1,0 +1,15 @@
+{
+  "created_date": "2026-09-27",
+  "files": {
+    "Codex6Sol_Repair_v2.ja.md": "9d664646bcaff57bbf93da871bd3e3ba13f8ebb12275b0fbd9fbc75b26fa4d66",
+    "README.ja.md": "a3c8e5f26ca5eff731c686b0568e37802dd7803477afff01a01eb940b695227e",
+    "Research_Report.ja.md": "0260e1c104091e4f7bb83572a7e4bd2f24bfffcbc500932880aca0a426dabb22",
+    "Research_and_Codex_Prompt.ja.md": "e069e18251244c4c564b4424781bd4693576322f5f40359a4a5f9f8db17c8882",
+    "inputs/FINAL_REPORT.ja(2).md": "fccd881dc5ff3871831ad7f647a68788d110b2774b9e479c4ee7cca68620d99e",
+    "inputs/OPEN_TERNARY_GUIDE.ja(4).md": "4ee996e38b341df3ea5e0482088089081f00fab2039a7e1e345585cf2d381970",
+    "inputs/gemma4-catq-no-rotation-20260926.md": "933a67929132aa370881edf0b88f44ba80666b9a1e601eb90ae0705564a4e377",
+    "verification/audit_plan.py": "8049ccd86ba6a30f1d38bc481f35a1f6a8ddad5139a8375a90329a958d639b6c",
+    "verification/results.json": "a293886267292be28685347661af932bcb3395e910d0a36de2c86dd94f0adfbb",
+    "verification/run.log": "c679ecb94db3e533b6e29debe815997e4250636fa91f346178e60f3cabe22bd2"
+  }
+}

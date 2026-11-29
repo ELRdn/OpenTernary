@@ -2,6 +2,12 @@
 
 > Historical roadmap copy. Research progress is maintained in [../ROADMAP.md](../ROADMAP.md); CLI product work is maintained in [../CLI_ROADMAP.md](../CLI_ROADMAP.md).
 
+> **Saved 28-target retest — 2026-09-30:** The [saved 28/205 candidate](../runs/gemma4-bos-saved28-20260930-001/FINAL_REPORT.ja.md) fails full-document BOS new-dev quality: English/Japanese PPL 29.92/51.50 versus fresh HF BF16 26.72/43.80. Instructions improve to 31/64 versus 26/64, with zero collapse, but PPL and composite fail in both fresh-process runs. Its earlier v4/v5 passes belong to the historical BOS-free protocol; final test remains sealed.
+
+> **PPL protocol correction — 2026-09-27:** The historical Gemma 4 raw-text HF evaluations omitted BOS. A [new full-document BOS comparison](../runs/gemma4-bos-matched-20260927-001/full_document_v3/FINAL_REPORT.ja.md) gives BF16 HF English/Japanese PPL 26.72/43.80, Q4_K_M GGUF 26.87/44.54 versus matched GGUF BF16 26.66/43.57, parent all-205 hard 2319.83/3123.71, and R1-U hard 2256.89/2288.36. Q4_K_M fails the Japanese 2% PPL gate; both all-205 hard candidates fail badly. At that date the 28/205 candidate and other historical v4/v5 results had not been retested. The saved 28-target result is recorded above; other arms remain untested under the corrected protocol.
+
+> **Current decision — 2026-09-27:** The strongest saved partial Gemma 4 result remains 28/205 projections. The [follow-up](research/gemma4-catq-followup-20260927.md) executed matched original/generated-context training and joint order seeds43/44, producing four additional saved all-205 candidates. All four are **`FAIL_QUALITY`**: context arms score 5/64 instructions and order seeds 3/64, versus BF16 26/64. Runtime replay and targetless reconstruction pass within the recorded scope; old v4/v5 regression for the parent candidate fails instruction quality. Independent full-pipeline seeds, final-test acceptance and native packed performance remain unverified. The previous Cayley campaign stays stopped at update 1216, and the new final test stays sealed. See the [maintained roadmap](../ROADMAP.md). The August snapshot below remains historical.
+
 This roadmap prioritizes **research validity and a stable CLI pipeline** over GUI work.
 
 > **Progress snapshot — 2026-08-23 (Phase 4.1 CLOSED, Phase 4.2 IN_PROGRESS)**

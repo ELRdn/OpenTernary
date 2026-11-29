@@ -29,6 +29,7 @@ Flags map to keys as follows:
 | `--group-size` | `quantization.group_size` |
 | `--scale-granularity` | `quantization.scale_granularity` |
 | `--grouping-scheme` | `quantization.grouping_scheme` |
+| `--rotation-manifest` | `quantization.rotation_manifest` |
 | `--backend`, `--scheme`, `--weight-dtype` | `quantization.backend`, `.scheme`, `.weight_dtype` |
 | `--component` | `model.component` |
 | `--suite` | `benchmark.suite` |
@@ -110,6 +111,7 @@ dtype: bf16
 | `quantization.target.attention` | bool | `true` | Quantize attention projections. |
 | `quantization.target.mlp` | bool | `true` | Quantize MLP projections. |
 | `quantization.mixed_precision` | map of tensor name → `preserve` \| `ternary` | `{}` | Per-tensor overrides. Names must be quantizable targets ([find them](../guides/inspect-and-plan.md#inspect-what-is-in-the-model)). |
+| `quantization.rotation_manifest` | path or null | `null` | Learned orthogonal rotations for selected ternary weights. Ternary backend only. |
 | `quantization.passes` | list of `{name, options}` | `[]` | Pre-quantization passes, applied in order: `clip` (`options: {max_abs: <finite number > 0>}`), `noop` (no options), or plugins. |
 | `quantization.backend_options` | map of string → string/int/float/bool | `{}` | Extra options for the backend. |
 | `quantization.method` | `naive` \| null | `naive` | Legacy name for the ternary AbsMean method. Ternary only. |

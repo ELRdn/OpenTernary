@@ -1,0 +1,51 @@
+{
+  "version": "proposal-20260926-v1",
+  "status": "RESEARCH_PROPOSAL_NOT_GEMMA_VALIDATED",
+  "source_model": "google/gemma-4-E2B-it-qat-q4_0-unquantized",
+  "source_revision": "6befbaca7398925921802abd1f277b495b78b738",
+  "guide_sha256": "4144fc22d87ca991f70716939dabd9db977813c5c9889624442aae9b47376dc5",
+  "canonical_target_count": 205,
+  "group_size": 128,
+  "codes": [
+    -1,
+    0,
+    1
+  ],
+  "scale_dtype": "float32",
+  "proposed_rotation": "identity (new campaign only)",
+  "inference_offset": false,
+  "inference_lora_residual": false,
+  "catq_reference_commit": "5a8fcd4f7e0366554b732d300a37e6ea467c3c35",
+  "official_catq_trainer_available_in_read_release": false,
+  "reference_config_rank": 64,
+  "proposed_rank_ablations": [
+    8,
+    64
+  ],
+  "window_initial_proposal": {
+    "size": 4,
+    "slide": 2,
+    "gemma_dependency_closure_required": true
+  },
+  "evaluation": {
+    "same_source_and_protocol": true,
+    "english_ppl_ratio_max": 1.02,
+    "japanese_ppl_ratio_max": 1.02,
+    "instruction_drop_pp_max": 2.0,
+    "collapse_max": 0,
+    "positive_existing_composite_required": true,
+    "artifact_reload_required": true,
+    "unopened_final_test_preserved": true
+  },
+  "authorization": {
+    "research_jobs_started": false,
+    "old_campaign_resume": false,
+    "automation_resume": false,
+    "final_test_opened": false
+  },
+  "measured_this_session": {
+    "gemma_quality": false,
+    "rocm_runtime": false,
+    "cpu_mathematical_probes": true
+  }
+}

@@ -94,6 +94,7 @@ openternary plan ./my-model --backend ternary --scheme absmean --json
 | `--backend` | 量子化backend: `ternary`（既定）・`torchao`・plugin |
 | `--scheme` | backendの方式: `absmean`（ternary）・`int8-weight-only`（torchao） |
 | `--weight-dtype` | 量子化後の重みの表現: `ternary`・`int8` |
+| `--rotation-manifest` | 選んだternary重みに適用する学習済み直交回転のmanifest（ternary backendのみ） |
 | `--component` | 対象にするDiffusers pipelineのcomponent（例: `transformer`） |
 | `--dry-run` | すべてを解決・検査して計画を表示する。何も作らない |
 | `--verbose` / `-v` | 詳しいログを出す |

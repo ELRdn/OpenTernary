@@ -2,7 +2,80 @@
 
 This roadmap prioritizes **research validity and a stable CLI pipeline** over GUI work.
 
+## Q4 teacher matched preternary update — 2026-10-01
+
+The [Q4 preternary record](docs/research/gemma4-q4-preternary-20261001.md) corrects a comparison mismatch: earlier partial candidates retained untouched QAT BF16 text weights while the reference used restored GGUF Q4 weights. After restoring the same Q4 GGUF before candidate substitution, the eight-projection candidate scores English/Japanese BOS PPL **26.55560/44.20900** and instructions **34/64**, versus Q4 **26.63223/44.40713** and **35/64**; it fails the Q4 relative gate. A newly trained nine-projection fixed-trit-scale candidate scores **26.50871/44.18159**, **35/64**, and passes that opened new-dev gate. This is a partial in-memory diagnostic covering **9/205** canonical projections, with no packed ternary export or sealed final-test result. The locally converged all-205 candidate starts far from the Q4 teacher: KL **3.0695** on a new 16-row train-side check versus approximately zero for Q4 replay. Fits on indices **48, 160, 197** reduce it to **2.4601**. A further index **166** probe on a new disjoint 64-row schedule reaches **2.4211** on that opened 16-row check, but its causal NLL worsens there and on selection rows. It is saved and independently replayed, while the conservative continuation base remains the three-code chain. Only **4/205** sites have global code-fit probes. Research still prioritizes full-model quality, the remaining projections and unhandled large text tensors; final test remains sealed.
+
 > **CLI product track:** [CLI Product Roadmap](CLI_ROADMAP.md) separately defines CLI-0–CLI-8 for reliability, shared contracts, backend/model integration, export, evaluation, and automation. Its milestones do not replace the research quality gates below.
+
+## Q4_K_M single-site sensitivity — 2026-09-30
+
+The [GGUF Q4_K_M-based screen](runs/gemma4-q4-ternary-site-screen-20260930-001/FINAL_REPORT.ja.md) tested ten individual tensors with G128 hard ternary values, leaving all other GGUF tensors at Q4_K_M. `blk.4.attn_v.weight` alone passed the fixed BOS new-dev quality gate against both Q4_K_M and same-backend GGUF BF16: English/Japanese PPL **26.705/43.733**, instructions **29/64**, collapse **0**. Q4_K_M scored **26.867/44.540**, **28/64**; GGUF BF16 scored **26.655/43.574**, **26/64**. Separate processes reproduced both PPL JSONs and all 64 responses, and all other 540 tensor byte streams matched the Q4 file. `token_embd.weight` failed a three-document early English screen. The passing result covers one canonical projection in the text path; the selected values are stored in F16 for compatibility. No packed ternary runtime, multi-site combination, QAT, multimodal result, or sealed final-test acceptance follows from it.
+
+## Current research decision — 2026-09-30
+
+The [saved 28/205 candidate](runs/gemma4-bos-saved28-20260930-001/FINAL_REPORT.ja.md) now has a full-document BOS new-dev evaluation. Fresh HF BF16 English/Japanese PPL is 26.71999/43.79653; the saved 28-target candidate scores 29.92093/51.50381, or +11.9796%/+17.5979%. A second process scores 29.94983/51.50381. New-dev instruction is 31/64 versus BF16 26/64, collapse 0, but both PPL limits and composite fail on both runs. One of 64 generated answers changes between candidate repeats without changing correctness. The previous v4/v5 PASS is confined to its historical BOS-free protocol. The sealed final test is untouched.
+
+## Previous research decision — 2026-09-27
+
+**PPL protocol correction:** The old HF quality runner omitted BOS on raw-text documents. Under the new [full-document BOS new-dev evaluation](runs/gemma4-bos-matched-20260927-001/full_document_v3/FINAL_REPORT.ja.md), matched BF16 HF is English/Japanese **26.72/43.80**; the parent all-205 hard candidate is **2319.83/3123.71** and R1-U is **2256.89/2288.36**. Both fail PPL as well as instruction quality. Matched GGUF BF16 is **26.66/43.57** and Q4_K_M **26.87/44.54**; Q4_K_M's Japanese increase is **2.2186%** and its composite is negative. The old PPL numbers below are retained as historical BOS-free results. At that date the 28/205 partial candidate and other arms had not been retested. The saved 28-target result is now recorded above; the other arms remain untested under the corrected protocol.
+
+| Gate | Current evidence | Decision |
+| --- | --- | --- |
+| Best saved partial candidate | 28 of 205 canonical projections passed the historical BOS-free matched BF16 v4/v5 gates; v5 instruction answers varied on two of 64 questions across reloads. On 2026-09-30 the saved candidate failed the corrected BOS new-dev PPL and composite gates. | Partial research artifact; no corrected-protocol quality acceptance. |
+| Previous Cayley campaign | Short hard bundles failed new dev. The pilot remains stopped at update 1216, 191,498 non-pad tokens, with no hard-only updates. FP64 rotation did not resolve full backward/update replay. | `BLOCKED_RUNTIME_EQUIVALENCE`; preserved separately. |
+| No-rotation CAT-Q-inspired runtime | All-205 quant-disabled identity, independent updates, and checkpointed full-KL continuous 10 versus fresh-process 5+5 replay passed. Peak training allocation about 9.32 GB after checkpointing. | Runtime gate passed for this recipe only. |
+| No-rotation hard quality | The 1,024-update pilot completed with 164,325 hard-only non-pad tokens. Historical BOS-free dev PPL was 854.84/1296.31 versus BF16 949.59/1769.89; instruction was 3/64 versus 26/64, with collapse 1 versus 0. Corrected full-document BOS PPL is 2319.83/3123.71 versus BF16 HF 26.72/43.80. | `FAIL_QUALITY`: the corrected PPL, instruction, composite and collapse gates fail. The old apparent PPL improvement was protocol-specific. |
+| Saved artifact replay | The parent has two identical independent exports. Each of the four additional all-205 candidates matches its own fresh repeat exactly in PPL aggregation, all 64 answer token sequences, source/protocol, dtype/device, evaluator hash and untargeted weights. | `PASS_205_ARTIFACT_AND_FRESH_RELOAD`; int8 codes plus FP32 scales, BF16 fake quant inference. |
+| Teacher-context comparison | Original and BF16-generated contexts each trained on 24,576 input tokens from the same 32 train parents. Both score 5/64 instructions. Generated-context PPL is 1338.85/2043.31 versus control 914.93/1123.06; collapse is 0 versus 1. | Both `FAIL_QUALITY`; no instruction improvement from this fixed mixture. Update counts and scored tokens differ. |
+| Joint order seeds43/44 | Each completed 1,024 hard updates / 164,325 input tokens. PPL is 906.08/1339.05 and 1027.24/1304.23; both score 3/64 instructions. Collapse is 0 and 1. | Both `FAIL_QUALITY`. Shared seed42 window initialization; this does not establish independent full-pipeline reproduction. |
+| Additional contract checks | Production math: 26 tests. New shuffled checkpoint runner: continuous10 versus fresh5+5 exact. Parent hard bundle: original205 tensor reads=0 and training-state reads=0, with exact logits and untargeted hashes. Fresh BF16 matches prior dev PPL and 64 response hashes. | Runtime and reconstruction verified within the recorded scope; power-loss fault injection unperformed. |
+| Old v4/v5 regressions | Parent 1,024-update candidate scores 6/64 versus BF16 37/64 on v4; 4/64 versus 38/64 on v5. PPL improves and collapse=0 on both. | Both `FAIL_QUALITY`: instruction and composite fail. |
+| Independent test and reproduction | The new `final_test` remains sealed (access count 0). Full pipelines with independent initialization, rank convergence and native packed performance remain unverified. | No independent all-205 acceptance claim. |
+
+Under the corrected full-document BOS protocol, both PPL and instruction behavior are measured quality barriers for the parent and R1-U candidates. The fixed teacher-context comparison and two additional order seeds did not pass their historical dev protocol; those arms have not been rescored under the corrected protocol. These short experiments do not establish the cause, convergence or an optimal rank. Shared-K/V A/B/C checks and independent reload results are recorded in the [follow-up](docs/research/gemma4-catq-followup-20260927.md). Final-test access requires dev acceptance, a frozen candidate/recipe/seed set, and explicit final-evaluation permission. See also the [parent campaign report](runs/gemma4-catq-no-rotation-20260926-001/FINAL_REPORT.ja.md), [previous runtime diagnosis](runs/gemma4-global-t3-diagnosis-20260926-001/DIAGNOSIS_REPORT.ja.md), and [Japanese guide](docs/OPEN_TERNARY_GUIDE.ja.md). The research implementation and data include untracked local files; run source archives and hashes are required alongside HEAD. The dated snapshots below remain historical.
+
+> **Learned-rotation update — 2026-09-24:** All 35 text `q_proj` tensors were rotated using calibration-trained orthogonal matrices before G128 ternarization. The saved/reloaded mixed-precision snapshot passed the fixed quality gate on v2 validation and a new disjoint v3 test against BF16 on RX 9070 XT. This covers 35 of 205 canonical targets (2.5884% of total parameters); P7 all-205 acceptance remains open. Details: [rotation research record](docs/research/gemma4-q35-learned-rotation-20260924.md).
+
+> **Follow-up — 2026-09-25:** A further disjoint v4 validation found that the same saved 35-target candidate fails the instruction gate (BF16 57.8125% vs 43.75%). All 205 locally learned rotations reduced held-out module error, but the saved 205-target model collapsed on v4 validation (instruction 0%, collapse 64/64). Research acceptance remains open; local reconstruction and isolated split passes do not establish robust model quality.
+
+> **200-step rotation follow-up — 2026-09-25:** Retraining the 35 q projections for 200 steps improved mean local held-out relative MSE from 0.2180 to 0.0687. The saved/reloaded G128 snapshot passed v4 validation (BF16 and candidate instruction 57.8125%) but failed the independent v5 test instruction gate (59.375% vs 56.25%, a 3.125-point regression against the 2-point limit). The 205-target acceptance remains open.
+
+> **All-205 200-step screen — 2026-09-25:** All 205 local rotations improved held-out error and preserved BF16 top-1 before ternary rounding on three short probes, but the in-memory hard G128 model still failed v4 validation (instruction 0%, collapse 64/64). This screen was not materialized as a second full snapshot. See the research record for the separate saved 50-step candidate and the 200-step screen.
+
+> **Blockwise follow-up — 2026-09-25:** Hard codes and G128 scales for all 205 rotated targets were saved across 35 decoder blocks. Local block held error improved, but combining all blocks in memory still failed v4 validation (instruction 0%, collapse 56/64). Mixed English/Japanese calibration passed v4 for the first block's seven targets only; adding the next block failed. Quantized-upstream, joint-window, dense-latent, and answer-logit pilots also failed their model-level v4 gates. The 205-target P7 goal remains open. Evidence: [blockwise research record](docs/research/gemma4-blockwise-hard-ternary-20260925.md).
+
+> **Eight-target rotation pilot — 2026-09-25:** Layer 0's seven hard-G128 projections plus an initialized learned rotation on layer 1 `q_proj` passed v4 validation and the disjoint v5 test after save/reload. The 200-step global rotation retraining selected by calibration held loss failed v4; the passing 96/32-row run selected step 0. This validates an eight-target rotate-then-ternarize artifact, not training improvement or all-205 quality acceptance. See the same [research record](docs/research/gemma4-blockwise-hard-ternary-20260925.md).
+
+> **Fixed signed H1024 follow-up — 2026-09-25:** The Bonsai 2-inspired fixed signed Hadamard geometry was implemented with a 1024+512 split for Gemma 4's 1536-dimensional inputs and screened at H128/H256/H512/H1024. Signed H1024 improved 14-target quality over unrotated G128, but all fixed-rotation pilots failed v4. The all-205 in-memory H1024 candidate failed with English/Japanese PPL 7261.13/22939.74, instruction 0%, collapse 1/64. Least-squares G128 scale/code refit lowered weight MSE but did not pass model quality. The saved/reloaded 205-target acceptance and new untouched final test remain open. See [the signed Hadamard research record](docs/research/gemma4-fixed-signed-hadamard-20260925.md).
+
+> **Mixed-geometry follow-up — 2026-09-25:** The saved eight-target base plus fixed signed H1024 on layer-1 `k_proj` and `up_proj` passed one in-memory v4 screen. The two added projections were saved as hard G128 codes/scales, then independently reloaded. Three identical GPU-artifact reloads produced 2 PASS and 1 FAIL because one instruction answer changed, despite bitwise checked weights. The 10-target candidate is not robustly accepted; runtime reproducibility and the remaining 195 targets are open.
+
+> **Eager-attention follow-up — 2026-09-25:** The saved 10-target candidate passed eager-attention matched BF16 gates on v4 and v5, with repeatable v4 summary results in two independent processes. The default attention path remains numerically fragile; 195 targets and a new unopened final test remain. See [the signed Hadamard research record](docs/research/gemma4-fixed-signed-hadamard-20260925.md).
+
+> **Eleven-target follow-up — 2026-09-25:** Adding fixed signed H1024 layer-2 `up_proj` to the ten-target base passed eager-attention v4 after save/reload in two independent processes and passed v5 once. GPU re-quantization matched the saved hard codes and BF16 weights across five repeats. Layer-2 `q_proj` and `k_proj` single additions failed v4 instruction regression. The remaining 194 canonical targets and an unopened final test are still required for P7.
+
+> **Twelve-target follow-up — 2026-09-25:** The saved 11-target base plus fixed signed H1024 layer-2 `o_proj` passed matched eager-attention BF16 gates on v4 and v5. Independent saved reloads of both splits reproduced identical summary values. The remaining layer-2 `v_proj`, `gate_proj`, and `down_proj` single additions failed v4. P7 still requires the other 193 canonical targets, an unopened final test, and a deployable runtime.
+
+> **Thirteen-target follow-up — 2026-09-25:** A GPU-materialized fixed signed H1024 layer-3 `down_proj` brought the saved/reloaded pilot to 13 canonical targets. It passed eager-attention v4 and v5 against matched BF16 controls. Layer-3 `o_proj` passed individually, but combining both failed the English-PPL gate; the other five layer-3 single additions failed. P7 still requires 192 other targets, an unopened final test, and a deployable runtime. See the [research record](docs/research/gemma4-fixed-signed-hadamard-20260925.md).
+
+> **Seventeen-target follow-up — 2026-09-25:** A GPU-materialized signed H1024 layer-4 `q_proj`/`k_proj`/`o_proj`/`up_proj` block passed eager-attention matched BF16 gates after saved reload on v4 and v5. The saved v4 result equaled the in-memory screen, and an independent v5 repeat reproduced its summary and all 64 instruction responses. The other three layer-4 single additions failed v4. This remains a partial 17/205-target result; 188 canonical projections, a new unopened final test, and a deployable runtime remain for P7.
+
+> **Eighteen-target follow-up — 2026-09-25:** Re-adding layer-3 `o_proj` to the saved 17-target base passed the eager-attention v4 and v5 gates after save/reload. An independent v5 run reproduced all summary metrics and 64 instruction responses. This interaction differs from its earlier failed pairing with layer-3 `down_proj` on the 12-target base. P7 still requires the other 187 canonical projections, a new unopened final test, and a deployable runtime; see the [research record](docs/research/gemma4-fixed-signed-hadamard-20260925.md).
+
+> **Twenty-one-target follow-up — 2026-09-25:** The saved 18-target base allowed each remaining layer-1 role to pass alone, but all four together failed v4. The `v_proj`/`o_proj`/`gate_proj` triple passed matched eager-attention BF16 gates on v4 and v5 after saved reload, with independent repeats on both splits. The v4-selected `o_proj`/`gate_proj`/`down_proj` triple failed v5 twice, demonstrating selection sensitivity. P7 still requires 184 other targets, an unopened final test, and a deployable runtime; see the [research record](docs/research/gemma4-fixed-signed-hadamard-20260925.md).
+
+> **Twenty-four-target follow-up — 2026-09-25:** All seven layer-5 fixed signed H1024 projections together failed the v4 English/Japanese PPL gates. The individually passing `q_proj`/`k_proj`/`down_proj` combination was GPU-materialized and passed matched eager-attention BF16 gates after saved reload on v4 and v5. Independent repeats reproduced both summary values and all 64 instruction responses. P7 still requires 181 other canonical projections, a new unopened final test, and a deployable runtime; see the [research record](docs/research/gemma4-fixed-signed-hadamard-20260925.md).
+
+> **Twenty-eight-target follow-up — 2026-09-25:** All seven layer-6 signed H1024 projections together failed v4 English-PPL and instruction gates. The individually passing `q_proj`/`k_proj`/`v_proj`/`up_proj` combination was GPU-materialized as hard G128 and passed matched eager-attention BF16 gates on v4 and three saved v5 reloads. The v5 candidate varied on two of 64 generated answers between the first and later runs, though all passed. P7 still requires 177 other canonical projections, a new unopened final test, and a deployable packed runtime; see the [research record](docs/research/gemma4-fixed-signed-hadamard-20260925.md).
+
+> **Layer-7 follow-up — 2026-09-25:** All seven layer-7 projections together failed v4 instruction quality on the saved 28-target base. Four individual additions passed, but their combined 32-target candidate failed. The saved/reloaded 31-target `q_proj`/`k_proj`/`up_proj` candidate passed v4, then failed v5 in two independent processes; the alternative `q_proj`/`k_proj`/`v_proj` triple passed v4 in memory but failed v5 English PPL. The strongest passing saved pilot remains 28/205. P7 still requires 177 more targets, an unopened final test, and native packed evaluation; see the [research record](docs/research/gemma4-fixed-signed-hadamard-20260925.md).
+
+> **Validation screening update — 2026-09-22:** P0は固定revision/source hash/正準205対象/RX 9070 XTでPASS。P1は実ROCm OOM後のBF16 backward/Adam復旧とtransactional real-pathを確認。P2はcheckpoint v3、tiny mid-step再開同一性、全205 uninterrupted対終端checkpoint再開でloss/fingerprint/22 snapshot file hash完全一致を確認。P3は固定・分離済みvalidationでBF16/naive/scale-only/thresholdを同一protocol評価し、全ternary候補が崩壊gate不合格。P4はrunner/checkpoint/materializeへ接続しlinear/cosine/exponentialを全205でhard保存後評価したが、3候補とも不合格。hard code変化率0は、現実装がscaleのみ学習し、固定weight/reference scaleからhardeningするため構造的に不変と判明した。test splitは未使用、modulation/P5–P7は未実施。詳細は [foundation status](docs/PHASE4_FOUNDATION_STATUS.md) と [P4 redesign decision](docs/plans/p4-soft-to-hard-redesign-decision.md) を参照。
+
+> **Active execution plan:** P0–P7 の固定予算、比較群、品質式、phase gate、P7受入成果物は [P0–P7 research acceptance plan](docs/plans/p0-p7-research-acceptance.md) を正とする。
+
+> **Research planning update — 2026-09-18:** Phase 4.5 に回転ベース三値量子化の研究候補と実験前ゲートを追加。既存の 4.3 / 4.4 は維持する。これは計画の更新であり、回転の実装・実験・Gemma 品質改善を完了したという意味ではない。以下の 2026-08-23 snapshot は当時の実装記録であり、現時点の品質・CI 合格を保証しない。
 
 > **Progress snapshot — 2026-08-23 (Phase 4.1 CLOSED, Phase 4.2 IN_PROGRESS)**
 > - **Phase 0 — Repository Foundation: ✅ COMPLETE**
@@ -205,7 +278,7 @@ M13 docs distinguish per_tensor/per_group, fake/packed, behavioral/quality, LD-R
 
 **Goal:** Move beyond static PTQ.
 
-**Status: Phase 4.1 ✅ CLOSED — 4.2 🚧 IN_PROGRESS (T4.2-1..6 ✅, T4.2-7/8 ⏳)**
+**Status: P0/P1 and P3 evaluation path PASS; P2 full-target terminal-resume identity PASS with full-target mid-optimizer identity unrun; P4 production screen completed with negative result**
 
 ## Deliverables (Phase 4.1)
 
@@ -219,7 +292,7 @@ M13 docs distinguish per_tensor/per_group, fake/packed, behavioral/quality, LD-R
 - [x] `calibrate` CLI real (dry-runはfilesystemなしで `Target modules N / Estimated cache`表示, `window`は`per-layer`のみ)
 - [ ] early-stop support — deferred to 4.2
 
-## Phase 4.2 — Learnable Thresholds (recon-threshold) 🚧 IN_PROGRESS
+## Phase 4.2 — Learnable Thresholds (recon-threshold) ✅ IMPLEMENTED / ❌ QUALITY GATE
 
 **Goal:** `threshold` を `scale` と分離して学習し、`codes` 自体が最適化中に変化するパスを確立する。Phase 2/4.1 の暗黙 `±0.5*scale`（`round`）を `threshold_ratio ∈ (0,1)` で一般化し、clipped STE で微分可能にする。
 
@@ -233,8 +306,8 @@ M13 docs distinguish per_tensor/per_group, fake/packed, behavioral/quality, LD-R
 - [x] **T4.2-4 Config 拡張** — `src/openternary/config/schema.py` `CalibrationConfig` に `threshold_enabled` / `threshold_lr` / `threshold_init_ratio` / `threshold_granularity` / `threshold_estimator: clipped-ste` / `threshold_ste_width` / `threshold_eps` / `init_from` 追加。`method: recon-scale | recon-threshold`（デフォルト `recon-scale` で Phase 4.1 と完全互換）、`window` は `per-layer` のみ維持。`configs/gemma4-e2b-threshold.yaml` は本スキーマに準拠
 - [x] **T4.2-5 Runner 同時最適化** — `src/openternary/calibration/runner.py` で `raw_threshold` を per-module に追加、`Adam([{scales, lr}, {thresholds, threshold_lr}])` 同時最適化。各 forward で `reference_scale`（frozen AbsMean）と `eff_thr_ratio` から `ste_threshold_codes` で codes 再計算 → `w_hat = codes_ste * reconstruction_scale`（`_expand_per_group` で broadcast）。checkpoint に `raw_thresholds`/`threshold_eps`/`threshold_ste_width` を保存、`--resume` は `threshold_enabled` 不一致を loud error
 - [x] **T4.2-6 Materialize 閾値対応** — `src/openternary/quant/fake_quant.py` `materialize_calibrated_snapshot` は `calibrated_state[codes]` をそのまま利用（threshold 反映済み hard codes）、`runner.py` 側で W を bounded に再ロードして `hard_threshold_codes` で最終 codes を確定。`threshold=0.3` で `content_fingerprint` が scale-only と差異、sharded roundtrip は bounded（`O(largest tensor + 512 MiB)`）を維持、`_run_materialize_only` も thresholds 復元対応
-- [ ] **T4.2-7 CLI 表示** — `src/openternary/cli/main.py` `--dry-run` に `Threshold` 行を追加（`inspect`/`quantize`/`benchmark`/`compare` は変更なし）— ⏳ pending
-- [ ] **T4.2-8 ドキュメント** — `ROADMAP.md` / `ARCHITECTURE.md` §7 / `EXPERIMENT_LOG.md` の Gate 章更新（本タスクで ROADMAP/ARCHITECTURE を更新、EXPERIMENT_LOG は次回実験で追記）— ⏳ pending（本ファイルの更新で一部達成）
+- [x] **T4.2-7 CLI 表示** — `calibrate --dry-run` に threshold設定を表示
+- [x] **T4.2-8 ドキュメント** — `ROADMAP.md` / foundation status / `EXPERIMENT_LOG.md` を実測結果へ更新
 
 依存順: `T4.2-1 → T4.2-2 → T4.2-3 → T4.2-5 → T4.2-6`、`T4.2-4` は並行可。`T4.2-7/8` は残作業。
 
@@ -245,17 +318,72 @@ M13 docs distinguish per_tensor/per_group, fake/packed, behavioral/quality, LD-R
 ### 4.1 — Learnable scales ✅ CLOSED
 `scale`のみを学習、Teacher capture→unload→`codes`固定×`scale`学習→bounded streamingでfinal materialization。
 
-### 4.2 — Learnable thresholds 🚧 IN_PROGRESS (T4.2-1..6 ✅)
+### 4.2 — Learnable thresholds ✅ IMPLEMENTED / ❌ QUALITY GATE
 `threshold`学習、per-group閾値探索。`reference_scale` frozen × `reconstruction_scale` learnable の分離、`clipped STE`（`threshold_ratio` → `hard gate` + `surrogate`）で `codes` を毎 forward 再計算。`configs/gemma4-e2b-threshold.yaml` が正準。
 
 ### 4.3 — Soft-to-hard ternarization
-STE / temperature annealing。
+
+Linear/cosine/exponential temperature schedules、最終hard区間、soft ternary expectation、zero-code bias、deterministic hardening を本番runner/config/checkpoint/materializeへ接続。各scheduleを正準205対象・10 steps/module・validation-onlyで実行し、最終hard保存・再読込後に評価した。3候補とも指示0%、崩壊8/8、`code_change_ratio=0` で品質gate不合格。現実装ではoptimizerがscaleのみを所有し、hard assignmentは固定weight/reference scaleのmidpointで決まるため、この0はschedule長に依存しない構造的結果。winner不在のためzero-code bias比較は開かず、test splitも未使用。再実験前にparameterizationのarchitecture decisionが必要。
 
 ### 4.4 — Multi-layer/window reconstruction
 `per-block` window, cross-layer。
 
 ### 4.5 — Research reproduction experiments
-CAT-Q / ScaleQ 等は再現してから命名。
+
+CAT-Q / ScaleQ / TWLA 等は再現してから命名。部分的な導入は `twla-inspired` / `rotated-ternary` とし、論文再現とは区別する。
+
+#### Rotation-based ternary research candidate — 2026-09-18
+
+**Status: PLANNED / UNVALIDATED on Gemma 4 E2B.** 実装・長時間実験の開始は別途承認を要する。モデル対象、正準205 Linear、既存の除外範囲は変更しない。回転不足が過去の出力崩壊の原因だったと断定しない。
+
+**Hypothesis:** scale / threshold の調整に加え、量子化前の座標系を変えることで三値近似誤差を減らせる可能性がある。固定 Hadamard は低コストの比較候補であり、学習した三峰性整形や TWLA 全体の代替・再現ではない。
+
+参考手法を分けて評価する:
+
+- **TWLA / E2M-ATQ:** オフセットと scale を持つ非対称三値量子化。現行の対称 `codes * scale` とは異なるため、表現・保存・推論契約の変更は別途設計レビューする。
+- **TWLA / KOTMS:** 三値向け分布を目指す学習可能な Kronecker 構造の直交回転。単純な固定 Hadamard 追加とは区別する。
+- **TWLA / ILA-AMP:** 隣接層への影響も考慮する活性化混合精度。初期比較では導入せず、活性化は16bit（現行 BF16）に固定する。A4 / 混合精度は重み側の有効性確認後の別研究とする。
+- **SpinQuant:** 学習回転とランダム回転の比較設計の参考。三値 Gemma での成功を示す根拠としては扱わない。
+
+#### Entry gate — 新しい校正実験より先に解決すること
+
+以下は前回監査を踏まえた未完了の確認・修正要件。古い成果物や tiny fixture の PASS だけでは代替しない。
+
+- [ ] 元モデルの revision / 重みの完全性・可用性、正準205対象、除外モジュールの保存を確認する。異なる対象集合の過去 checkpoint を無条件に比較対照へ流用しない。
+- [ ] padding を再構成 loss / 評価から除外し、実効 token 数・言語構成・長さ分布を記録する。calibration / validation / 最終 held-out を分離し、回転 seed の選定に最終評価データを使わない。
+- [ ] module-major loss は同じ module の before / after と有効要素数で重み付けした集約で比較する。設定と実際の optimizer / loss / 対象範囲の一致を確認する。
+- [ ] checkpoint / resume / materialize の対象集合一致、最終 module、欠損時の停止、cache の同一性を検証する。復旧で失われた必須 metadata を未確認のまま成功判定しない。
+- [ ] microbatch の計算グラフ解放・OOM 時の復旧を含むメモリ上限、関連テスト・lint・型検査を確認する。
+- [ ] Phase 5 の全完成を待たず、この研究比較に必要な perplexity と独立した日本語評価を先に用意する。評価設定・数値許容差・品質改善幅・許容劣化・時間/VRAM上限・中止条件を実験前に固定する。
+
+#### Staged experiments — 段階ごとに合格してから拡大する
+
+| Stage | 比較・検証対象 | 次へ進む条件 |
+|---|---|---|
+| R0 — Corrected control | 同一 revision / 対象 / データ / 校正予算で、BF16・naive・修正済み回転なし校正を比較 | 比較条件と品質評価が有効。既存の崩壊した出力だけを対照にしない |
+| R1 — Function preservation | 量子化せず、単一 Linear → block → Gemma text path の回転前後、および保存・再読み込み後を比較 | FP32 と実使用 BF16 で事前定義した誤差内、有限値、除外範囲不変 |
+| R2 — Fixed rotations | 回転なし / 正規化 Hadamard / ランダム符号付き Hadamard。まず小規模な対象で比較 | validation 上の誤差・品質と追加コストを報告。seed ごとの変動と負の結果も保存 |
+| R3 — Learned rotations / asymmetric quantizer | 学習回転の有無 × 非対称量子化の有無を切り分ける | 単独効果と組み合わせ効果を確認。固定 Hadamard の不振だけで学習回転を否定しない |
+| R4 — Whole-model acceptance | 選定した構成を正準205対象へ適用し、独立 held-out と反復実験で評価 | 事前登録した品質・日本語・資源ゲートを満たす。満たさなければ不採用または再設計 |
+
+全比較で group size、対象集合、データ、dtype、生成条件を揃え、回転の学習・探索に使う追加予算も明記する。記録する指標は module 別再構成誤差、perplexity、日本語品質、出力崩壊、zero / sign 比率、scale / threshold、max-to-RMS、必要に応じ尖度、実測時間・RAM/VRAM・保存容量。局所 MSE の改善だけで全体品質の改善を宣言しない。
+
+#### Implementation / export constraints — 設計レビュー事項
+
+- 列ベクトル表記では `W x = (W R)(R^T x)`。PyTorch の行バッチ表記では `W_rot = W R`, `X_rot = X R` として `X_rot W_rot^T = X W^T`。正規化、転置、ランダム符号の掛け順を明記し、直交性と等価性をテストする。
+- `G128` は量子化単位であり、回転ブロックを128にする必然性はない。`1536 = 12 * 128` は分割可能性だけを示す。固定 Hadamard が常に外れ値や三値誤差を減らすとは仮定しない。
+- 回転した三値重みだけを通常の Linear に渡してはならない。対応する入力変換、または数学的に等価な融合が必要。逆回転を重みに戻すと一般に三値性が失われるため、それを packed ternary と呼ばない。
+- 回転 wrapper / adapter、回転行列または再構成に必要な seed・方式・寸法・version、scale / offset の保存契約と round-trip を設計する。RoPE / 非線形演算 / normalization / shared KV / PLE をまたぐ融合は等価性の検証なしに行わない。
+- Phase 7 の packed export は回転・offset の metadata と演算コストを含めて再検証する。fake-quant の動作確認と packed runtime の速度・容量改善は別の合格条件とする。
+- TWLA の報告対象は LLaMA / Qwen3 系、実験環境は NVIDIA A6000。Gemma 4 / ROCm 対応は未検証として依存関係・演算ごとに確認する。`torch.cuda` という API 名だけで ROCm 非対応と断定しない。
+
+#### Primary references
+
+- [TWLA paper v2](https://arxiv.org/abs/2606.13054v2) — 手法と実験条件。固定回転だけを追加して再現と呼ばない。
+- [TWLA official repository](https://github.com/Kishon-zzx/TWLA) / [KOTMS implementation](https://github.com/Kishon-zzx/TWLA/blob/master/scripts/KOTMS.py) — 入力変換と回転 metadata 保存の参考。導入時には commit を固定し、README の Apache-2.0 表記だけでなく由来コードのライセンス・帰属要件も確認する。
+- [SpinQuant paper](https://arxiv.org/abs/2405.16406) — 回転選択と学習の比較。実装開始時に参照版を固定する。
+
+上記は 2026-09-18 の文献・コード確認を受けた研究計画。実装済み機能や新しい実験結果は追加していない。
 
 ## Gate (Phase 4.1: G4-1〜12)
 
@@ -292,9 +420,9 @@ G4.2-10 ActivationCache / materializeはbounded streaming維持、4.6GB embedで
 G4.2-11 materializeした calibrated_snapshotが threshold反映で content_fingerprintが scale-onlyと差異、かつ AutoModel load + smoke PASS
 G4.2-12 --materialize-onlyが thresholdチェックポイントから正しく再現
 ```
-→ 現状 T4.2-1..6 実装完了により G4.2-3/8/9/10 は unit/実装で担保、G4.2-1/2/4/5/7/11/12 は `threshold_enabled=true` tiny fixture 手動受け入れで検証予定。G4.2-6 は `ruff/mypy/pytest` で検証。
+→ T4.2-1..8 は実装・tiny/実ROCm経路・全205 validation screenで確認済み。保存後threshold候補は general PPL 315,223.93 / Japanese PPL 140,044,860.87 / instruction 0% / collapse 8/8 で品質gate不合格。実装完了と研究採用は分離する。
 
-Overall Phase 4 gate: Calibration consistently improves at least one held-out metric over naive ternary without using held-out evaluation data during optimization. → **Phase 4.1で達成、4.2で拡張中（scale+threshold 同時最適化）。**
+Overall Phase 4 gate: Calibration consistently improves at least one held-out metric over naive ternary without using held-out evaluation data during optimization. → **Phase 4.1 の tiny fixture での達成と、実 Gemma の品質保持は別判定。実モデルの科学的受け入れは未完了として扱い、4.2 の是正・検証と上記研究ゲートで確認する。**
 
 ---
 

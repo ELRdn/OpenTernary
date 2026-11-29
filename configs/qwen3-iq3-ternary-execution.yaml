@@ -1,0 +1,11 @@
+schema_version: 1
+fit: {iterations: 20, damping: 0.01}
+training:
+  checkpoint_every: 50
+  dev_every: 50
+  teacher_completion_cap: 1024
+  minimum_fraction_per_format: 0.15
+generation:
+  nonthinking: {temperature: 0.7, top_p: 0.8, top_k: 20, max_new_tokens: 512}
+  thinking: {temperature: 0.6, top_p: 0.95, top_k: 20, max_new_tokens: 2048}
+  seeds: [42, 43, 44]

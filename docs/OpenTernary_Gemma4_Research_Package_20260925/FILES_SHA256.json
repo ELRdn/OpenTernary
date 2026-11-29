@@ -1,0 +1,30 @@
+{
+  "OpenTernary_Gemma4_Research_Report_20260925.ja.md": {
+    "sha256": "b9d68fb845476d47cd45a2e2ffeac6cf5ccd64d253e015ad86fc4029abe7284c",
+    "bytes": 38901
+  },
+  "Codex6Sol_Gemma4_Ternary_Next_Move_20260925.ja.md": {
+    "sha256": "0efaf0420f78fdc9ffa30a3b8ac878d5aaaa36643164e738a93d2ce5dc1f4422",
+    "bytes": 35773
+  },
+  "OpenTernary_Gemma4_Research_and_Codex_Prompt.ja.md": {
+    "sha256": "7241aed9a6a504818bb5faac3809a952e955d95ffa338d433373c311e9628459",
+    "bytes": 75104
+  },
+  "OPEN_TERNARY_GUIDE.ja.md": {
+    "sha256": "3d1e1cd1db25e51d3003314cfe1b10bc8631f1175f3ef89251aa2182eba5661a",
+    "bytes": 29857
+  },
+  "math_audit.py": {
+    "sha256": "c44449e1fd5d02b9847c3df96239ff6285abb6b578a73c20cb857633324be850",
+    "bytes": 7422
+  },
+  "math_audit_results.json": {
+    "sha256": "dc94fa8b80cb72a7bb9e68072d95005e425d63f377aaceded224edda307faf56",
+    "bytes": 1543
+  },
+  "README.ja.md": {
+    "sha256": "4debd4612e4240762319526fea99ea43c9a40b1bcab63ecb1dc7fc0527289b33",
+    "bytes": 1416
+  }
+}

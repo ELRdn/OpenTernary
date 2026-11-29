@@ -213,6 +213,7 @@
           "method": "scalar",
           "mixed_precision": {},
           "passes": [],
+          "rotation_manifest": "scalar",
           "scale_granularity": "scalar",
           "scheme": "scalar",
           "target": {
@@ -351,6 +352,7 @@
           "method": "scalar",
           "mixed_precision": {},
           "passes": [],
+          "rotation_manifest": "scalar",
           "scale_granularity": "scalar",
           "scheme": "scalar",
           "target": {
@@ -548,6 +550,7 @@
           "method": "scalar",
           "mixed_precision": {},
           "passes": [],
+          "rotation_manifest": "scalar",
           "scale_granularity": "scalar",
           "scheme": "scalar",
           "target": {
@@ -694,6 +697,7 @@
           "method": "scalar",
           "mixed_precision": {},
           "passes": [],
+          "rotation_manifest": "scalar",
           "scale_granularity": "scalar",
           "scheme": "scalar",
           "target": {
@@ -843,6 +847,7 @@
           "method": "scalar",
           "mixed_precision": {},
           "passes": [],
+          "rotation_manifest": "scalar",
           "scale_granularity": "scalar",
           "scheme": "scalar",
           "target": {
@@ -989,6 +994,7 @@
           "method": "scalar",
           "mixed_precision": {},
           "passes": [],
+          "rotation_manifest": "scalar",
           "scale_granularity": "scalar",
           "scheme": "scalar",
           "target": {

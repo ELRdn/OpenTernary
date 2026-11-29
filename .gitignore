@@ -76,5 +76,10 @@ logs/
 pytest-cache-files-*/
 test_cli_*/
 test_run_*/
+
+# Local ROCm environments and dataset caches
+.venv-rocm/
+.hf_datasets/
+
 # mkdocs build output
 /site/

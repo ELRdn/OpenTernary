@@ -1,5 +1,9 @@
 # OpenTernary Research Plan
 
+> 2026-09-30 update: The [saved 28/205 candidate](../runs/gemma4-bos-saved28-20260930-001/FINAL_REPORT.ja.md) fails corrected full-document BOS new-dev PPL and composite despite 31/64 instructions and zero collapse. See the maintained [research plan](../RESEARCH_PLAN.md) for current status.
+
+> Historical research-plan copy. Maintained questions and current status are in [../RESEARCH_PLAN.md](../RESEARCH_PLAN.md) and the [roadmap](../ROADMAP.md). The 2026-09-27 [follow-up](research/gemma4-catq-followup-20260927.md) executed matched teacher-completion calibration and joint order seeds43/44. All four new hard all-205 candidates fail the dev gate: 5/64 instructions for the context arms and 3/64 for the seed arms versus BF16 26/64. Runtime replay and targetless reconstruction pass within their recorded scope. Independently initialized full pipelines remain unverified. The previous Cayley campaign stays stopped, and the new final test stays sealed.
+
 ## 1. Central Research Question
 
 How far can an existing open-weight LLM be pushed toward ternary weight representation while preserving useful capability, especially Japanese capability?

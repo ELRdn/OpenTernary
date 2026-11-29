@@ -29,6 +29,7 @@ description: "OpenTernaryのYAML設定のすべてのキー（型・既定値・
 | `--group-size` | `quantization.group_size` |
 | `--scale-granularity` | `quantization.scale_granularity` |
 | `--grouping-scheme` | `quantization.grouping_scheme` |
+| `--rotation-manifest` | `quantization.rotation_manifest` |
 | `--backend`・`--scheme`・`--weight-dtype` | `quantization.backend`・`.scheme`・`.weight_dtype` |
 | `--component` | `model.component` |
 | `--suite` | `benchmark.suite` |
@@ -110,6 +111,7 @@ dtype: bf16
 | `quantization.target.attention` | bool | `true` | attentionの射影を量子化する |
 | `quantization.target.mlp` | bool | `true` | MLPの射影を量子化する |
 | `quantization.mixed_precision` | テンソル名 → `preserve` \| `ternary` の対応 | `{}` | テンソルごとの上書き。名前は量子化の対象でなければならない（[調べ方](../guides/inspect-and-plan.md#inspect-what-is-in-the-model)） |
+| `quantization.rotation_manifest` | パスまたはnull | `null` | 選んだternary重みに適用する学習済み直交回転のmanifest。ternary backendのみ |
 | `quantization.passes` | `{name, options}` のリスト | `[]` | 量子化の前に順に適用するpass: `clip`（`options: {max_abs: <0より大きい有限の数>}`）、`noop`（optionsなし）、plugin |
 | `quantization.backend_options` | 文字列 → 文字列/int/float/bool の対応 | `{}` | backendへの追加のオプション |
 | `quantization.method` | `naive` \| null | `naive` | ternaryのAbsMeanの旧称。ternaryのみ |
