@@ -1,6 +1,6 @@
 # M1 計画案：Gemma 4 E2B の PTQ 地形図（bytes × 品質）
 
-作成: 2026-11-29 DSH（Scarlet）。状態: **承認済み。P4 まで完了、次は P6**（2026-11-30。P5 の CPU 速度測定は取りやめ）。上位計画は [roadmap-2026-12-same-size-ptq.ja.md](roadmap-2026-12-same-size-ptq.ja.md)。
+作成: 2026-11-29 DSH（Scarlet）。状態: **承認済み。P7（QAT 3 系列比較）まで完了、次は P6（総まとめ）**（2026-11-30。P5 の CPU 速度測定は取りやめ）。上位計画は [roadmap-2026-12-same-size-ptq.ja.md](roadmap-2026-12-same-size-ptq.ja.md)。
 
 ## 1. 目的
 
@@ -149,3 +149,55 @@ IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ2_M, Q2_K_S, Q2_K, IQ3_XXS, IQ3_XS, IQ3_
   - サンプリングでは、KL の順に正答率が下がった。
   - KL が2を超える arm は、正答率が有意に低下し、反復や未終了の応答が出た。
 - 詳細は [gemma4-m1-p3p4-compA-generation-20261130.ja.md](../research/gemma4-m1-p3p4-compA-generation-20261130.ja.md)。
+
+### P7：QAT の有無で地形図がどう変わるか（2026-11-30 固定、同日 v2 修正）
+
+- **きっかけ:**
+  - 固定ソースは Q4_0 向け QAT の重みである。
+  - P3 では、imatrix 付きの A-Q4_0（KL 0.0138）が A-Q4_K（0.0423）に勝ち、Q8_0 と並んだ。
+  - P2〜P4 の地形のうち、どこまでが QAT の効果なのかを分けて見る。
+- **系列（主対象と勝ちの規則は変えない。主線は S1 のまま）:**
+
+  | 系列 | ソース | 中身 |
+  |---|---|---|
+  | S0 QAT なし | `google/gemma-4-E2B-it@4adf1574` | 通常の BF16 |
+  | S1 Q4_0 QAT | 固定ソース（`…-qat-q4_0-unquantized@6befbaca`） | P1〜P4 の結果をそのまま使う |
+  | S2 mobile QAT | `google/gemma-4-E2B-it-qat-mobile-transformers@dd693ff4` | 下記 |
+
+- **S2 の中身（transformers の `gemma_quant.py` とファイルのヘッダで確認）:**
+  - 重みは、2bit（-2〜1）、4bit（-8〜7）、8bit の整数に、行ごとの float32 スケールを掛ける形。
+  - attention と MLP の 0〜14 層は 4bit、MLP の 15〜34 層は 2bit。
+  - 埋め込みと出力ヘッドは 2bit で、出力ヘッドは埋め込みと共有しない。
+  - 活性化も 8bit に丸める前提の作り。
+- **S2 の扱い:**
+  - 整数×スケールを float32 で計算して、F32 GGUF に戻す。
+  - 戻した値が transformers の逆量子化と完全に一致することを照合する。
+  - llama.cpp では重みだけを使う。活性化の丸めと KV の工夫は再現しないので、「mobile ランタイムの品質」とは呼ばない。
+  - 変換後に `output.weight` が無ければ止める。黙って埋め込みと共有させない。
+- **基準:**
+  - 系列ごとに自分の基準（S0 は BF16、S2 は F32 に戻したもの）で full-vocab の参照 logits を取る。P1 と同じ保存・自己比較の停止規則を使う。
+  - KL は「その系列を量子化して壊れた量」として見る。
+  - 系列をまたぐ比較には、基準の要らない PPL と P4 の正答率を使う。
+- **arm:**
+  - 型: Q8_0, Q6_K, Q4_K_M, Q4_0, IQ4_XS, IQ3_M, IQ3_XXS, Q2_K, IQ2_M, IQ2_XS, IQ2_XXS, IQ1_M, TQ2_0
+  - 比較 B（ファイル全体）のみ。imatrix は系列ごとに自分の基準で作る。データとコマンドは P2 と同じ。
+  - noimx は Q8_0, Q4_0, Q4_K_M, Q2_K, TQ2_0 だけ。
+  - S2 の基準は、mobile 形式で詰めたときのサイズの位置にも打つ（llama.cpp ではそのサイズでは動かない、と明記する）。
+- **生成評価:**
+  - 系列ごとに 8 arm（基準, Q4_0, Q4_K_M, IQ3_M, Q2_K, IQ2_M, IQ2_XXS, TQ2_0）。
+  - P4 と同じケース、デコード、指標を使う。S1 には Q2_K だけ追加する。
+- **図:** 3 系列を重ねた G1-QAT（PPL）、G6-QAT（KL）、G2-QAT（正答率）。
+- **結論を言う条件:**
+  - 「QAT で Q4_0 が強くなる」と言うには、S1 の Q4_0 の KL が S0 の Q4_0 より低く、95% CI が重ならないこと。
+  - 「2bit QAT が llama.cpp の量子化を経ても効く」と言うには、S2 の 2bit arm の KL が、同じ型の S1 より CI ごと低いこと。
+- **ディスク:**
+  - ピークは約 112 GB の見込み（空きは 146 GB）。
+  - 空きが 20 GB を切ったら止めて、消してよいか確認する。消す候補は p4-gen/gguf（約 25 GB、sha 照合で再生成できる）。
+- **v2 修正（2026-11-30、承認済み）:**
+  - v1 のままでは、S0 の imatrix 付き IQ3_XXS・IQ2_M・IQ2_XS・IQ2_XXS・IQ1_M を llama-quantize が拒否した。
+  - 原因は 15〜34 層の `attn_k` / `attn_v` / `attn_k_norm`（60 テンソル）。これらの層は K/V を前の層から借りるので、この重みは使われず、imatrix に値が溜まらない。S1 には最初から入っていない。
+  - S0 と S2 の基準 GGUF から、S1 に無いテンソルだけを除く（S2 の `output.weight` は残す）。参照 logits は除く前のものを使い、除いた版がそれを再現すること（PPL が一致し、自己 KL が 1e-6 未満）を確かめてから使う。
+  - S0 の v1 の arm と生成は、除いた版で全部測り直す。v1 の記録は置き換え済みとして残し、図と判定には使わない。
+- **v3 修正（2026-11-30、承認済み）:** llama-server がモデル出力を Gemma 4 形式として解析できず HTTP 500 を返した問は、空の応答として誤答・異常応答に数える（S0 IQ2_XXS の 1 件だけ）。
+- 詳細は `scripts/m1_ptq_landscape/PREREGISTRATION_ADDENDUM_P7.json`（固定済み、`amendments` に v2・v3）。
+- **結果:** [gemma4-m1-p7-qat-series-20261130.ja.md](../research/gemma4-m1-p7-qat-series-20261130.ja.md)。「QAT で Q4_0 が強くなる」は成立（S1 0.0032 対 S0 0.380）。2bit QAT は KL 自基準では 4/5 型で成立したが、絶対値（PPL・正答率）では S1 の同じ型より悪い。
