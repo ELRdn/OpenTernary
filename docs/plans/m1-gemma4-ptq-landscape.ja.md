@@ -1,6 +1,6 @@
 # M1 計画案：Gemma 4 E2B の PTQ 地形図（bytes × 品質）
 
-作成: 2026-11-29 DSH（Scarlet）。状態: **承認済み。P1 完了、次は P2**（2026-11-29）。上位計画は [roadmap-2026-12-same-size-ptq.ja.md](roadmap-2026-12-same-size-ptq.ja.md)。
+作成: 2026-11-29 DSH（Scarlet）。状態: **承認済み。P4 まで完了、次は P6**（2026-11-30。P5 の CPU 速度測定は取りやめ）。上位計画は [roadmap-2026-12-same-size-ptq.ja.md](roadmap-2026-12-same-size-ptq.ja.md)。
 
 ## 1. 目的
 
@@ -116,3 +116,36 @@ IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ2_M, Q2_K_S, Q2_K, IQ3_XXS, IQ3_XS, IQ3_
 - imatrix の校正データを4種類作った。dev・評価データとの重複を除去済み。
 - 発見: `global_data` の train と dev が EN で一部重なっていた。dev は固定し、train 側から重なる文書を除く。
 - 詳細は [gemma4-m1-p1-measurement-20261129.ja.md](../research/gemma4-m1-p1-measurement-20261129.ja.md)。
+
+### P2 完了（2026-11-30）
+
+- 比較B のラダーを完了した。50 arm と G3 の 9 arm。
+- 詳細は [gemma4-m1-p2-ptq-ladder-20261130.ja.md](../research/gemma4-m1-p2-ptq-ladder-20261130.ja.md)。
+- **Q4_0 + imatrix:** KL 0.0032（3.35 GB）で、ほぼ無損失。QAT の効果。
+- **それより下は急に崩れる:** IQ3_M 0.30、IQ3_XXS 0.67、IQ2_S 1.51。
+- **三値候補の推定サイズ（2.71〜2.79 GB）で超えるべき比較B の線:** IQ3_XXS + imatrix（2.648 GB、KL 0.674）。
+- **素朴な TQ1_0 / TQ2_0:** 完全に崩壊する（KL 30）。CPU でも同じ。
+- **IQ2_M:** IQ2_S 型テンソルの量子化に異常がある。パレート線の外なので、結論には影響しない。
+- **次は P3（比較A）:**
+  - imatrix を205投影の分だけに絞る。
+  - 205投影だけを差し替えた arm を作る。
+  - 投影以外のテンソルが Q4_K_M と byte 単位で一致するか照合する。
+
+### P3・P4 完了（2026-11-30）
+
+- **計画の変更（P3 の前にご主人が承認、`PREREGISTRATION_ADDENDUM_P3P4.json` に固定）:**
+  - P3 に A-Q8_0 と A-Q4_0 を追加した。
+  - P4 では A-IQ2_M を「A-TQ2_0 の bytes 以下で KL が最良の比較A arm」に差し替えた。
+  - P4 の繰り返しは、貪欲デコード1回＋サンプリング3回とした。
+  - CPU の速度測定は取りやめた。
+- **P3:**
+  - 15 arm が有効で、投影以外は全 arm で byte 一致した。IQ2_M と IQ3_M はテンソル単位の型ではないので N/A。
+  - 比較A で超えるべき相手:
+    - TQ1_0 相当: A-IQ1_S（KL 4.04）
+    - TQ2_0 相当: 規則上は A-IQ1_M（3.31）。実質は同じ bytes の A-IQ2_XXS（2.22）
+  - 投影以外（Q4_K_M、2.30 GB）だけで KL 約 0.014 が生じる。
+- **P4:**
+  - 貪欲デコードの正答率は、IQ3_XXS まで BF16 と区別できなかった。
+  - サンプリングでは、KL の順に正答率が下がった。
+  - KL が2を超える arm は、正答率が有意に低下し、反復や未終了の応答が出た。
+- 詳細は [gemma4-m1-p3p4-compA-generation-20261130.ja.md](../research/gemma4-m1-p3p4-compA-generation-20261130.ja.md)。
