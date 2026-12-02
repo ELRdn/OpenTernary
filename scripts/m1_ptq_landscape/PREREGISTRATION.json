@@ -1,0 +1,111 @@
+{
+  "status": "FROZEN_BEFORE_P2",
+  "frozen_on": "2026-11-29",
+  "plan": "D:/VibeCoding/OpenTernary/docs/plans/m1-gemma4-ptq-landscape.ja.md",
+  "final_test": "SEALED_NOT_ACCESSED",
+  "model": {
+    "source_id": "google/gemma-4-E2B-it-qat-q4_0-unquantized",
+    "source_revision": "6befbaca7398925921802abd1f277b495b78b738",
+    "source_tokenizer_sha256": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f",
+    "bf16_gguf": {"path": "E:/OpenTernary/runs/gemma4-qat-q4km-baseline-20260927-001/gemma4-e2b-qat-bf16.gguf", "bytes": 9273528416, "sha256": "ed5cd1ab5a954eaf5a208e055ec2960ad5220f1018d5b1225d78c6176cdf4901"},
+    "q4_k_m_gguf": {"path": "E:/OpenTernary/runs/gemma4-qat-q4km-baseline-20260927-001/gemma4-e2b-qat-Q4_K_M.gguf", "bytes": 3416120416, "sha256": "dfb09a6ba8c4d60fb8d088f059200e2ada7f43a22a8b3fdb831482e8974008b7", "imatrix": "none"},
+    "scope": "text pathway only, no mmproj"
+  },
+  "backend": {
+    "llama_cpp_commit": "c9064dded732d81f90b34e6b33d4fbd77cbfa058",
+    "build": "E:/OpenTernary/tools/llama-c9064dde-vulkan (GGML_VULKAN=ON, GGML_NATIVE=ON, Release, Vulkan SDK 1.4.363.1)",
+    "device": "AMD Radeon RX 9070 XT (AMD proprietary driver), KHR_coopmat",
+    "env": {"GGML_VK_VISIBLE_DEVICES": "0", "OT_N_GPU_LAYERS": "99"},
+    "rule": "Every quality number (PPL, KL, top-1, generation) for every arm and for the BF16 reference comes from this single build and device. Numbers from CPU/HIP/WSL builds are never mixed in (quantized PPL moves up to ~1% across backends; p1-parity-v3/SUMMARY.ja.md).",
+    "binary_sha256": {
+      "llama-quantize.exe": "6778c21fe512f09eec545c81f50b68752e44d9cb66f6ec4b23502df114776eb9",
+      "llama-imatrix.exe": "92a46a11dbc69ebb9f9159ff4528189ffa064f453b77d13a18c257aa9f46cd1a",
+      "llama-bench.exe": "ac2cd97ef7ff205f811b1526a52fb8c82261436cfb91969b1f68f277949375c6",
+      "llama-server.exe": "4f90539679fdcd495dbf4994d6fb086e7a65dc762dbd4515bbf8b498206f2963",
+      "llama.dll": "33d5933c5390e2c5be79497b5bf048f84d9819987aec9fa83ab16546f307a4f2",
+      "ggml.dll": "5bf3374e587585c3734b14385005dd06648ed9cba714114f6082b6f3f9fd7442",
+      "ggml-base.dll": "320016f93b0c67a510f466b52fe15216c2c1ccccdd68704a474654b12f3ec9d4",
+      "ggml-vulkan.dll": "ee9b31fad8c5575943a9768bd20a537bcc3f3c50d4f7dd6704c41670dc1aba27",
+      "tools/score_gguf_kl.cpp": "b456a71bd03c429686055db3b329f76c828f0d690f9705e65f231dfb65d6c3b4",
+      "tools/score_gguf_kl_vk.exe": "e0d0abcfb4fd9d3aace6ca22a5df18fe12beef7d7351a37fa8b2e2ec84a2b797"
+    }
+  },
+  "dev": {
+    "name": "m1-dev-v1",
+    "manifest": "p1-dev/DEV_MANIFEST.json",
+    "ids_sha256": {"en": "ec886db6751c43d241d291c61c8f54a96acc49b2797c6d18170dba9e59c258eb", "ja": "b862d9dafe76a067b591c11582ead85f70145e1863ad8ae58aee955575edef01"},
+    "sequences": {"en": 128, "ja": 128},
+    "scored_tokens": {"en": 32470, "ja": 19476},
+    "composition": "en: 64 WikiText articles x first two 255-token chunks; ja: 128 JSQuAD context documents, full length. Source: global_data.json dev, kind=text.",
+    "train_overlap": "p1-dev/DEV_TRAIN_OVERLAP.json: 37/128 en sequences share >=1 32-char shingle with the global_data train split (max 49.8%), ja 1/128. Dev stays frozen; train-derived calibration must drop overlapping train documents."
+  },
+  "metrics": {
+    "ppl": "exp(mean NLL) over raw-token targets 1..N-1 of each sequence (BOS and first raw token not scored); one BOS per sequence; n_ctx=n_batch=n_ubatch=512; full-vocabulary log-sum-exp in FP64. Reported per language and as change vs BF16 on this backend: 100*(PPL_arm/PPL_bf16-1).",
+    "kl": "KL(P_bf16 || P_arm) at T=1 over the full 262,144-token vocabulary, at exactly the PPL target positions. P_bf16 comes from stored BF16 logits (uint16, per-row affine; storage error KL ~4e-9). Reported per language: mean, median, p99 (floor nearest-rank over all scored positions of that language), max.",
+    "top1_agreement": "fraction of scored positions where argmax of the stored BF16 logits equals argmax of arm logits (noise floor from uint16 storage near-ties: BF16 self-compare gives 0.99991 en / 0.99995 ja)",
+    "primary": "KL mean, equal-weight average of en and ja (kl_primary = (kl_mean_en + kl_mean_ja)/2)",
+    "secondary": ["PPL change vs BF16 per language", "KL p99 per language", "top-1 agreement per language"],
+    "size": "GGUF file bytes (primary x-axis); bpw = 8*file_bytes/4,628,569,635 (all GGUF tensor elements) is informational only",
+    "speed": "llama-bench pp512 and tg128, -r 5, Vulkan as above; CPU 12 threads for a subset; no concurrent jobs"
+  },
+  "statistics": {
+    "unit": "cluster bootstrap; clusters are source documents (en: WikiText article = its 2 chunks; ja: document)",
+    "resamples": 10000,
+    "seed": 20261129,
+    "interval": "95% percentile",
+    "paired": "arm-vs-arm differences resample identical clusters for both arms",
+    "win_rule": "candidate beats PTQ at a size iff its file bytes <= the PTQ arm's bytes and the paired 95% CI of (kl_primary_candidate - kl_primary_ptq) lies entirely below 0; overlapping 0 is reported as a tie, never as a win",
+    "pareto_reference": "for each candidate, the best (lowest kl_primary) PTQ arm with bytes <= candidate bytes"
+  },
+  "reference_logits": {
+    "files": {"en": "ref-logits/bf16_en.otlg", "ja": "ref-logits/bf16_ja.otlg"},
+    "format": "OTLGT01: header (magic, n_vocab, n_docs, n_rows, per-doc rows) then per scored position float32 lo, float32 step, uint16[n_vocab]",
+    "hashes": "p1-baseline/REF_LOGITS_SHA256.json"
+  },
+  "imatrix": {
+    "dataset": "eaddario/imatrix-calibration@e87ed55dcba9d9c3a3e41539f3e728e981b1daa4 (MIT)",
+    "audit": "imatrix-data/IMATRIX_DATA_AUDIT.json",
+    "decontamination": "lines sharing any NFKC/lower/no-whitespace 32-char shingle with global_data dev (320) or any dev_quality.json string are dropped; shingles in >=5 protected texts are treated as templates; sealed final test not opened",
+    "sources": {
+      "imx_all": "combined_all_small (main)",
+      "imx_enja_text": "text_en_small + text_jp_small",
+      "imx_enja_combined": "combined_en_small + combined_jp_small",
+      "imx_train": "global_data train after dev decontamination (1,446 of 2,000 documents)"
+    },
+    "command": "llama-imatrix -m BF16 -f <source>.txt -c 512 -b 512 --chunks 800 -ngl 99 (Vulkan); lines pre-shuffled by sha256(line) so the first 800 chunks are representative; same token budget for every source",
+    "main": "imx_all"
+  },
+  "arms": {
+    "comparison_b_full_file": {
+      "types": ["IQ1_S", "IQ1_M", "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ2_M", "Q2_K_S", "Q2_K", "IQ3_XXS", "IQ3_XS", "IQ3_S", "IQ3_M", "Q3_K_S", "Q3_K_M", "Q3_K_L", "IQ4_XS", "IQ4_NL", "Q4_0", "Q4_K_S", "Q4_K_M", "Q5_K_S", "Q5_K_M", "Q6_K", "Q8_0", "TQ1_0", "TQ2_0"],
+      "imatrix_series": "every type above except TQ1_0/TQ2_0 is quantized with imx_main",
+      "no_imatrix_series": "every type llama-quantize accepts without an imatrix (types it refuses are recorded as N/A, not forced)",
+      "command": "llama-quantize [--imatrix imx_all.gguf] BF16.gguf out.gguf TYPE 12",
+      "reference": "BF16"
+    },
+    "comparison_a_projection_only": {
+      "projection_regex": "^blk\\.\\d+\\.(attn_q|attn_k|attn_v|attn_output|ffn_gate|ffn_up|ffn_down)\\.weight$",
+      "projection_count": 205,
+      "projection_bytes_at_q4_k_m": 1099090944,
+      "non_projection_bytes_at_q4_k_m": 2301212812,
+      "types": ["IQ1_S", "IQ1_M", "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ2_M", "IQ3_XXS", "IQ3_S", "IQ3_M", "Q4_K", "TQ1_0", "TQ2_0"],
+      "command": "llama-quantize --tensor-type-file <one regex=TYPE line per projection kind> [--imatrix imx_all_projections.gguf] BF16.gguf out.gguf Q4_K_M 12",
+      "imatrix_rule": "the imatrix is filtered to the 205 projection entries so non-projection tensors are quantized exactly as in the no-imatrix Q4_K_M base",
+      "validity": "every non-projection tensor must match the Q4_K_M base byte-for-byte (per-tensor sha256); an arm failing this is invalid"
+    },
+    "imatrix_source_comparison_g3": {"types": ["IQ2_M", "IQ3_XXS", "Q4_K_M"], "sources": ["imx_all", "imx_enja_text", "imx_enja_combined", "imx_train"]},
+    "generation_eval_p4": {
+      "arms": ["BF16", "Q8_0", "Q6_K", "Q4_K_M", "Q4_0", "IQ4_XS", "IQ3_M", "IQ3_XXS", "IQ2_M", "IQ2_XXS", "TQ2_0", "A-IQ2_M"],
+      "cases": "dev_quality.json instruction_cases.validation (64; sha256 236595ce...)",
+      "repeats": 3,
+      "runtime": "llama-server on the Vulkan build above",
+      "judge": "free exact-match first; LLM-judge for these 12 arms only after separate approval"
+    }
+  },
+  "stop_rules": [
+    "BF16 reference PPL on m1-dev-v1 must be bit-identical between the save run and the self-compare run, and self-KL must be < 1e-6; otherwise stop",
+    "a repeated arm must reproduce PPL and KL exactly on this backend; otherwise stop and investigate determinism",
+    "nonfinite NLL/KL or a quantize failure is recorded as a failed arm with its log; no silent retries with different settings",
+    "changing dev, metrics, backend or the win rule after P2 starts requires DSH/user approval and a new preregistration version"
+  ]
+}

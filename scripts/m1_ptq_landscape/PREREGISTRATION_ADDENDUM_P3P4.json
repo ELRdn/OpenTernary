@@ -1,0 +1,45 @@
+{
+  "status": "FROZEN_BEFORE_P3",
+  "frozen_on": "2026-11-30",
+  "approved_by": "user (2026-11-30, chat: approve all)",
+  "base": "PREREGISTRATION.json (unchanged: dev, metrics, backend, statistics, win rule)",
+  "p3_comparison_a": {
+    "added_types": ["Q8_0", "Q4_0"],
+    "added_reason": "A-Q8_0 = floor from non-projection quantization alone; A-Q4_0 = QAT-native upper anchor (P2: full-file Q4_0+imatrix KL 0.0032)",
+    "imatrix": "imatrix/imx_all_proj.gguf = imx_all.gguf filtered to the 205 projection entries (in_sum2 + counts); inp_gate/proj and every other entry dropped",
+    "series": "every type is quantized with imx_all_proj except TQ1_0/TQ2_0 (no imatrix); Q4_K, Q4_0 and Q8_0 are also run without imatrix",
+    "tensor_type_file": "7 lines '^blk\\.\\d+\\.<kind>\\.weight$=TYPE'",
+    "validity": "unchanged: every non-projection tensor sha256 == noimx Q4_K_M base; projection type fallbacks are recorded, not hidden"
+  },
+  "p4_generation": {
+    "arms": {
+      "BF16": "gemma4-e2b-qat-bf16.gguf",
+      "Q8_0": "imx_all-Q8_0",
+      "Q6_K": "imx_all-Q6_K",
+      "Q4_K_M": "noimx-Q4_K_M (P1 baseline)",
+      "Q4_0": "imx_all-Q4_0",
+      "IQ4_XS": "imx_all-IQ4_XS",
+      "IQ3_M": "imx_all-IQ3_M",
+      "IQ3_XXS": "imx_all-IQ3_XXS",
+      "IQ2_M": "imx_all-IQ2_M",
+      "IQ2_XXS": "imx_all-IQ2_XXS",
+      "TQ2_0": "noimx-TQ2_0",
+      "A-best-ternary-size": "replaces A-IQ2_M. Rule fixed before P3: the valid comparison-A arm with bytes <= the A-TQ2_0 arm's bytes and the lowest kl_primary"
+    },
+    "regenerated_gguf_rule": "deleted P2 GGUFs are re-quantized with the recorded command; sha256 must equal the P2 ARM.json value or P4 stops",
+    "cases": "dev_quality.json instruction_cases.validation (64 = SQuAD 32 + JSQuAD 32; sha256 236595ce...)",
+    "runtime": "llama-server (Vulkan build, GGML_VK_VISIBLE_DEVICES=0, -ngl 99, -np 1, -c 4096), /v1/chat/completions, one user message = case prompt, no system prompt, chat template from GGUF, enable_thinking=false, --reasoning off, cache_prompt=false, max_tokens 128",
+    "decoding": {
+      "greedy": "temperature 0, 1 run per arm = primary result; the Q4_K_M arm is run twice and must be identical",
+      "sampled": "temperature 1.0, top_k 64, top_p 0.95, min_p 0, seeds 1/2/3 (the preregistered 3 repeats)"
+    },
+    "metrics": {
+      "primary": "strict exact match (response == expected), scorer closed-answer-exact-v1",
+      "auxiliary": "normalized exact match: NFKC, strip surrounding whitespace, quotes/brackets and trailing punctuation (. 。 , 、 ! ?), case-fold",
+      "anomalies_g4": ["empty", "repeated_unit (exact-repeat-v1)", "unterminated (finish_reason=length)", "no_japanese (JSQuAD case whose expected contains kana/kanji but response contains none)"],
+      "statistics": "accuracy with question-level bootstrap 95% CI (10,000, seed 20261129); paired difference vs BF16 on the same questions"
+    },
+    "interpretation": "64 questions cannot resolve accuracy differences below ~10 points; KL remains the win criterion. LLM-judge stays unapproved."
+  },
+  "p5_speed": "CPU speed measurement dropped (user, 2026-11-30). G5 uses the Vulkan llama-bench already recorded per arm."
+}
