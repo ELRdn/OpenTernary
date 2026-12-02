@@ -2,6 +2,37 @@
 
 This roadmap prioritizes **research validity and a stable CLI pipeline** over GUI work.
 
+## 方針の再決定 — 2026-12-02（現行）
+
+OpenTernary は、**Heretic 並みの使い勝手を持つ、コマンド一つの量子化ツール**を目指す。
+
+- **使い方:** `openternary <モデル名>` を実行する。
+- **中身:** 層ごとの型の割り当てと imatrix を自動で探し、少量のデータで補正する。
+- **出力:** llama.cpp の標準の型で書いた GGUF と、品質のレポート。
+- **最初の到達点:** Gemma 4 26B-A4B（MoE、総 25.2B・1 トークンあたり 3.8B）を、Pixel 9 で日本語ロールプレイに使えるようにする。基準は、メモリ約 6 GB 以内、生成 5 tok/s 以上、最初の応答まで 10 秒以内、品質は評価プロファイルで元のモデルとの KL が基準内。
+- **後回し:** 三値の QAT は、借りた GPU で回す「重いモード」として後から足す。
+
+**変更点:**
+- 対象モデルを E2B から 26B-A4B に替えた。
+- MoE を扱わない方針を解除した。
+- E2B の研究は、M1 を P6 でまとめて終える。
+
+| マイルストーン | 内容 |
+| --- | --- |
+| D0 | M1 を P6 で閉じる |
+| D1 | Pixel 9 で、既製の 26B-A4B GGUF のメモリ・速さ・最初の応答までの時間を実測する |
+| D2 | 26B-A4B の測定の基盤（基準の logits、MoE 対応の全語彙 KL、評価プロファイル） |
+| D3 | 公式 imatrix データセット（eaddario/imatrix-calibration）と、imatrix の自動探索 |
+| D4 | 型の割り当ての自動探索（基準線は同じサイズの Unsloth Dynamic） |
+| D5 | 少量データでの補正 |
+| D6 | `openternary <モデル名>` のコマンド一つでの変換と公開 |
+
+関連文書:
+- 確定した方針: [openternary-direction-20261202.ja.md](docs/intent/openternary-direction-20261202.ja.md)
+- 実行計画: [roadmap-2026-12-direction-reset.ja.md](docs/plans/roadmap-2026-12-direction-reset.ja.md)
+
+以下の日付付きの記録と Phase 0〜10 は、2026-12-02 より前の三値 PTQ 研究の路線の記録として残す。
+
 ## Q4 teacher matched preternary update — 2026-10-01
 
 The [Q4 preternary record](docs/research/gemma4-q4-preternary-20261001.md) corrects a comparison mismatch: earlier partial candidates retained untouched QAT BF16 text weights while the reference used restored GGUF Q4 weights. After restoring the same Q4 GGUF before candidate substitution, the eight-projection candidate scores English/Japanese BOS PPL **26.55560/44.20900** and instructions **34/64**, versus Q4 **26.63223/44.40713** and **35/64**; it fails the Q4 relative gate. A newly trained nine-projection fixed-trit-scale candidate scores **26.50871/44.18159**, **35/64**, and passes that opened new-dev gate. This is a partial in-memory diagnostic covering **9/205** canonical projections, with no packed ternary export or sealed final-test result. The locally converged all-205 candidate starts far from the Q4 teacher: KL **3.0695** on a new 16-row train-side check versus approximately zero for Q4 replay. Fits on indices **48, 160, 197** reduce it to **2.4601**. A further index **166** probe on a new disjoint 64-row schedule reaches **2.4211** on that opened 16-row check, but its causal NLL worsens there and on selection rows. It is saved and independently replayed, while the conservative continuation base remains the three-code chain. Only **4/205** sites have global code-fit probes. Research still prioritizes full-model quality, the remaining projections and unhandled large text tensors; final test remains sealed.

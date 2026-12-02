@@ -2,6 +2,8 @@
 
 作成: 2026-11-29 DSH（Scarlet）。状態: **承認済み。P7（QAT 3 系列比較）まで完了、次は P6（総まとめ）**（2026-11-30。P5 の CPU 速度測定は取りやめ）。上位計画は [roadmap-2026-12-same-size-ptq.ja.md](roadmap-2026-12-same-size-ptq.ja.md)。
 
+**2026-12-02 の方針再決定により、M1 は P6 で閉じる**（新ロードマップの D0）。E2B の研究はここで止め、以後は [roadmap-2026-12-direction-reset.ja.md](roadmap-2026-12-direction-reset.ja.md) に従う。
+
 ## 1. 目的
 
 三値候補が超えるべき「同じbytesで最良のPTQ」の線を、Gemma 4 E2B で実測する。

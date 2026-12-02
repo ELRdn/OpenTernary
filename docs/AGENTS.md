@@ -228,27 +228,35 @@ Codex should stop and return the decision to DSH rather than improvising.
 
 ## Current Priority
 
-Until the first MVP is complete:
+Direction reset approved on 2026-12-02 ([intent](intent/openternary-direction-20261202.ja.md), [plan](plans/roadmap-2026-12-direction-reset.ja.md)). The target model is now **Gemma 4 26B-A4B (MoE)** on **Pixel 9**, and the product is a one-command quantizer that emits standard llama.cpp GGUF types with a quality report.
+
+Until the first milestone is reached:
 
 ```text
-Gemma 4 E2B
+D0 close M1 (Gemma 4 E2B PTQ landscape) with P6
 ↓
-inspect
+D1 measure existing 26B-A4B GGUFs on Pixel 9 (memory, tok/s, time to first token)
 ↓
-baseline benchmark
+D2 26B-A4B measurement base (reference logits, MoE full-vocab KL, eval profiles)
 ↓
-naive ternary
+D3 official imatrix dataset (eaddario/imatrix-calibration) + imatrix auto-search
 ↓
-runnable fake quant
+D4 automatic per-layer / per-tensor / per-expert type allocation (baseline: same-size Unsloth Dynamic GGUF)
 ↓
-compare
+D5 small-data correction
+↓
+D6 one-command `openternary <model>` + quality report, release
 ```
+
+MoE is in scope for the 26B-A4B target.
 
 Do not spend primary development time on:
 
 - GUI
-- MoE
-- custom GPU kernels
-- large-model scaling
+- custom GPU kernels or custom runtimes (outputs must load in stock llama.cpp-based apps)
+- ternary QAT "heavy mode" on rented GPUs before D6
+- MTP / DFlash2 before the D1 speed measurement
+- further Gemma 4 E2B research beyond P6
+- models other than 26B-A4B before D6
 - marketing site
 - premature optimization
